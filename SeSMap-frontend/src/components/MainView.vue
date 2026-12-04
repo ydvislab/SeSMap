@@ -7,7 +7,7 @@ import {
   createSubspace,
   renameSubspace,
   renameMapTitle,
-  getActiveProjectId      // ✨ 新增：从 api.js 引入当前激活的 case
+  getActiveProjectId      // 从 api.js 引入当前激活的 case
 } from '../lib/api'
 import { emitSelectionSaved } from '../lib/selectionBus'
 
@@ -24,12 +24,12 @@ const selectionHasContent = ref(false)
 let controller = null
 const ready = ref(false)
 
-// ✨ 新增：保存事件处理函数，方便卸载
+// 保存事件处理函数，方便卸载
 let projectChangedHandler = null
 let selectionChangedHandler = null
 
 /**
- * ✨ 抽出来的初始化/重载函数
+ * 抽出来的初始化/重载函数
  *  - projectId 可以为 'case1' / 'case2' / 'case3' / null
  *  - 不传时默认用 getActiveProjectId()，再不行就走后端默认（case3）
  */
@@ -206,7 +206,7 @@ function onSave() {
     <header class="mv-header">
       <h2 class="mv-title editable-title" ref="mainTitleRef">Semantic Subspace Map View</h2>
 
-      <!-- 👇 模式按钮条（新增） -->
+      <!-- 模式按钮条 -->
       <div class="mode-toolbar">
         <button id="mode-btn-select" class="mode-btn" type="button" title="Select Single HSU/Link">Single Select</button>
         <button id="mode-btn-route"  class="mode-btn" type="button" title="Select Multiple HSUs/Links (Ctrl/⌘)">Multiple Select</button>
@@ -270,7 +270,7 @@ function onSave() {
 
 /* 顶部标题栏 */
 .mv-header {
-  position: sticky;     /* 如果你希望它在大容器滚动时仍吸顶，可以 sticky；当前父容器不滚，fixed/relative 都行 */
+  position: sticky;     /* 父容器滚动时保持吸顶 */
   top: 0;
   z-index: 10;
   display: grid;

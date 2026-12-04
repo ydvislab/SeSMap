@@ -2,7 +2,7 @@
 # 用最终模型 v11(parametric t-SNE + LLM 语义监督, λ=0.1)重建某个 case 的前端数据。
 # 用法: bash build_case_v11.sh case2
 set -e
-cd /Users/yudong/Desktop/SeSMap/SeSMap-backend
+cd "$(dirname "$0")"
 CASE=$1
 [ -z "$CASE" ] && { echo "usage: bash build_case_v11.sh <caseN>"; exit 1; }
 export SESMAP_STAGES_DIR=data/$CASE/stages

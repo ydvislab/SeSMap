@@ -2,7 +2,7 @@
 # 增量更新 case3：仅为新增 PDF 生成 Markdown/MSU，随后用全部论文重建地图与图库。
 set -euo pipefail
 
-cd /Users/yudong/Desktop/SeSMap/SeSMap-backend
+cd "$(dirname "$0")"
 export SESMAP_STAGES_DIR=data/bio_eval/stages
 S=$SESMAP_STAGES_DIR
 CASE=case3

@@ -27,7 +27,7 @@
       </button>
     </div>
 
-    <!-- ① Hex 概览 + Summarize 按钮（新增） -->
+    <!-- ① Hex 概览 + Summarize 按钮 -->
     <!-- ① Hex 概览（按钮与 hex 同层，绝对定位到右侧，垂直居中） -->
      <div class="subcard__hex">
        <div class="hex-scroll" ref="hexScrollRef">
@@ -53,7 +53,7 @@
       :style="sourcePanelStyle"
     >
        <div v-if="displayMsuSentences.length > 0" class="msu-sentences">
-         <!-- ★ 点击 HSU 后只显示该 HSU 的 MSU；聚合后默认折叠过长的证据列表 -->
+         <!-- 点击 HSU 后只显示该 HSU 的 MSU；聚合后默认折叠过长的证据列表 -->
          <div v-for="group in visibleMsuGroups" :key="group.key" class="msu-paragraph-group">
           <div v-for="(msu, index) in group.msus" :key="msu.uid" class="msu-sentence">
           <!-- 点击这一行（勾选框/Details 按钮除外）折叠或展开该 MSU 的正文 -->
@@ -484,7 +484,7 @@ function onMiniSize(size) {
 // 勾选状态：存 uid（= HSU key + '#' + MSU id），确保同一 MSU 出现在不同 HSU 时不混淆
 const selectedMsus = ref(new Set())
 
-// ★ 新增：当前点击选中的 HSU 键（"panelIdx:q,r"），null 表示不筛选
+// 当前点击选中的 HSU 键（"panelIdx:q,r"），null 表示不筛选
 const pickedNodeKey = ref(null)
 const msuListExpanded = ref(false)
 const MSU_PREVIEW_LIMIT = 8
@@ -797,7 +797,7 @@ const summarizeSelected = async () => {
   }
 };
 
-// ★ 新增：根据是否点击选中某个 HSU 来决定显示的 MSU 清单
+// 根据是否点击选中某个 HSU 来决定显示的 MSU 清单
 const displayMsuSentences = computed(() => {
   const all = linkMsuSentences.value || []
   if (!pickedNodeKey.value) return all
@@ -907,7 +907,7 @@ onMounted(() => {
     borderWidthByNode: props.borderWidthByNode,
     fillByNode: props.fillByNode,
     onSize: onMiniSize,
-    pickedId: pickedNodeKey.value,          // ★ 同步当前选中（初始为空）
+    pickedId: pickedNodeKey.value,          // 同步当前选中（初始为空）
     onPick: (key /* "panelIdx:q,r" or null */) => {
       pickedNodeKey.value = key
     }
@@ -965,7 +965,7 @@ watch(
       borderWidthByNode: props.borderWidthByNode,
       fillByNode: props.fillByNode,
       onSize: onMiniSize,
-      pickedId: pickedNodeKey.value,        // ★ 每次更新保持选中样式
+      pickedId: pickedNodeKey.value,        // 每次更新保持选中样式
       onPick: (key) => { pickedNodeKey.value = key }
     })
   },
@@ -980,14 +980,14 @@ onBeforeUnmount(() => {
   mini?.destroy()
 })
 
-// ⚠️ 重要：移除“自动生成总结”的 watch，改为用户点击按钮才总结
+// 移除“自动生成总结”的 watch，改为用户点击按钮才总结
 // （所以不再 watch(linkMsuSentences) 自动调用 generateSummary）
 </script>
 
 <style scoped>
-/* 原样保留你的样式（仅补极少量按钮容器样式） */
+/* 卡片样式 */
 
-/* —— 新增：hex 内按钮容器 —— */
+/* —— hex 内按钮容器 —— */
 .hex-action{
   position: absolute;
   right: 8px;                /* 与“Show Details”右边距保持一致，如需改：6/10/12 */
@@ -996,7 +996,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-/* —— 新增：tickbox 相关 —— */
+/* —— tickbox 相关 —— */
 .msu-checkwrap{
   display:inline-flex;
   align-items:center;
@@ -1012,7 +1012,7 @@ onBeforeUnmount(() => {
   accent-color: #e5e7eb;
 }
 
-/* 原有样式（未改动） */
+/* 原有样式 */
 .subcard{
   border:1px dashed #e5e7eb; border-radius:10px;
   display:flex; flex-direction:column; gap:2px;

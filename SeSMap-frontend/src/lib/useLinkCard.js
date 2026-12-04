@@ -16,7 +16,7 @@ const STYLE = {
   FLIGHT: { stroke:'#4a5f7e', width:1.4, dash:'4,4', opacity:0.95 },
   CITY: { r: 2.6, fill: '#ffffff', capitalInnerFill: '#000000', stroke: '#777777', strokeWidth: 1.0 },
   HOVER_DIM: 0.25,        // 保留，当前不用于 hover 衰减
-  SELECT_DIM: 0.10        // ★ 选中时非当前节点的衰减系数
+  SELECT_DIM: 0.10        // 选中时非当前节点的衰减系数
 
 };
 
@@ -66,7 +66,7 @@ function resolveNodeColor(
   { colorByCountry, colorByPanelCountry, normalizeCountryId = (x)=>x, fillByNode = null } = {}
 ) {
   if (!n) return STYLE.COLOR_DEFAULT;
-  // ★ 优先：逐节点覆盖（Alt 冲突上色）
+  // 优先：逐节点覆盖（Alt 冲突上色）
   const nodeKey = `${n.panelIdx}:${n.q},${n.r}`;
   const nodeFill = pick(fillByNode, nodeKey);
   if (nodeFill) return nodeFill;
@@ -205,7 +205,7 @@ function layoutMiniCoords(path, svgEl) {
 
 /**
  * 迷你预览（右卡片）
- * 新增支持：
+ * 可选参数：
  *   - alphaByNode: Map|Object，key 形如 "panelIdx:q,r"，值是 0~1
  *   - defaultAlpha: number，未命中时使用（默认 1）
  */
@@ -218,22 +218,22 @@ export function mountMiniLink(
     colorByCountry = null,
     colorByPanelCountry = null,
     normalizeCountryId = (x)=>x,
-    alphaByNode = null,              // ★ NEW
-    defaultAlpha = 1,                 // ★ NEW
-    borderColorByNode = null,   // ★ 新增：逐节点边框色
-    borderWidthByNode = null,   // ★ 新增：逐节点边框宽
-    fillByNode = null,          // ★ 新增：逐节点填充色（Alt 冲突）
-    onPick = null,              // ★ 新增：点击回调，参数为 "panelIdx:q,r" 或 null
+    alphaByNode = null,
+    defaultAlpha = 1,
+    borderColorByNode = null,   // 逐节点边框色
+    borderWidthByNode = null,   // 逐节点边框宽
+    fillByNode = null,          // 逐节点填充色（Alt 冲突）
+    onPick = null,              // 点击回调，参数为 "panelIdx:q,r" 或 null
     onSize = null,
-    pickedId = null            // ★ NEW: 外部可同步选中 id（"panelIdx:q,r"）
+    pickedId = null            // 外部可同步选中 id（"panelIdx:q,r"）
   }
 ) {
   const svg = d3.select(svgEl);
   const hexD = hexPathD(STYLE.HEX_R);
   let offHover = null;
   let hoveredId = null;
-  let selectedId = pickedId || null;   // ★ NEW: 内部选中状态
-  let visibleIds = new Set();          // ★ NEW: 本卡可见节点 id
+  let selectedId = pickedId || null;   // 内部选中状态
+  let visibleIds = new Set();          // 本卡可见节点 id
 
   const baseAlphaOf = (id) => {
     const v = pickAlpha(alphaByNode, id);
@@ -320,9 +320,9 @@ export function mountMiniLink(
           .attr('class', 'hex')
           .attr('d', hexD)
           .attr('fill', d => resolveNodeColor(nodeMap.get(d._id), { colorByCountry, colorByPanelCountry, normalizeCountryId, fillByNode }))
-          .attr('fill-opacity', d => baseAlphaOf(d._id))   // ← 只给填充套外部透明度
+          .attr('fill-opacity', d => baseAlphaOf(d._id))   // 只给填充套外部透明度
           .attr('stroke', d => pick(borderColorByNode, d._id) || '#ffffff')
-          .attr('stroke-opacity', 1)                        // ← 描边固定为 1（不被整体 opacity 影响）
+          .attr('stroke-opacity', 1)                        // 描边固定为 1（不被整体 opacity 影响）
           .attr('stroke-width', d => {
             const w = pick(borderWidthByNode, d._id);
             return (Number.isFinite(w) ? w : 1);
@@ -334,12 +334,12 @@ export function mountMiniLink(
             const count = isSingleCard ? 0 : (startCountMap.get(d._id) || 0);
             drawCityOrCapital(d3.select(this), count);
           })
-          .attr('opacity', 1);                               // ← city 默认 1
+          .attr('opacity', 1);                               // city 默认 1
 
 
         gg.on('mouseenter', (_, d) => {
              emitRightHover(d._id);
-             // ★ 有选中时，hover 不改变视觉（仅发事件/联动）
+             // 有选中时，hover 不改变视觉（仅发事件/联动）
              if (!selectedId) applyHover(d._id);
            })
            .on('mouseleave', () => {
@@ -347,7 +347,7 @@ export function mountMiniLink(
              if (!selectedId) applyHover(null);
            })
 
-           // ★ 新增：点击该 HSU → 通知外部筛选该节点
+           // 点击该 HSU → 通知外部筛选该节点
            .on('click', (evt, d) => {
              evt.stopPropagation();
              selectedId = d._id;
@@ -367,13 +367,13 @@ export function mountMiniLink(
       .attr('fill', 'none').attr('stroke', s.stroke)
       .attr('stroke-width', s.width).attr('stroke-opacity', s.opacity)
       .attr('stroke-dasharray', s.dash)
-      .style('pointer-events','none'); // ★ 让背景能接收到 click，用于“清除筛选”
+      .style('pointer-events','none'); // 让背景能接收到 click，用于“清除筛选”
 
     if (link?.type === 'flight') {
       appendSegmentArrows(gLinks, coords, s);
     }
  
-      // ★ 背景点击 = 清除筛选（恢复显示全部 MSU）
+      // 背景点击 = 清除筛选（恢复显示全部 MSU）
       svg.on('click', () => {
        selectedId = null;
        if (typeof onPick === 'function') onPick(null);

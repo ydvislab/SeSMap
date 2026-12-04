@@ -11,7 +11,7 @@ import { canonicalPaperLabel } from '../lib/paperIdentity'
 // ====== Emits ==========================================================
 const emit = defineEmits(['updateHexRadius','updateSystemPrompt','uploadPdfs','updateMarkdownModel'])
 
-// ====== LLM 选择（保留） ==============================================
+// ====== LLM 选择 ==============================================
 const selectedLLM = ref('ChatGPT')
 
 // ====== Global System Prompt ==========================================
@@ -25,7 +25,7 @@ Your responsibilities:
 6) Keep responses compact and UI-ready: short paragraphs, bullets, or strict JSON when requested.
 7) Ask for missing context only when the task cannot be completed from the visible project data.`)
 
-// ====== Markdown Parser 选择（保留字段） ==============================
+// ====== Markdown Parser 选择 ==============================
 const markdownModel = ref('PyMuPDF+LLM')
 
 // ====== HSU Aggregation Scale ==========================================
@@ -163,14 +163,14 @@ onBeforeUnmount(() => {
 function openPdfModal(pdfUrl, name){ console.log('[openPdfModal]', pdfUrl, name) }
 function onClearPaper(){
   paperGroups.value = [] // 分组模式
-  paperQuery.value = ''  // ★ 清掉标题
+  paperQuery.value = ''  // 清掉标题
 }
 function updatePaperGroups(nextGroups) {
   paperGroups.value = Array.isArray(nextGroups) ? nextGroups : []
   if (!paperGroups.value.length) paperQuery.value = ''
 }
 
-// ====== Chat（这里是你实际页面的聊天区） ==============================
+// ====== Chat ==============================
 const messages = ref([{ role: 'system', type:'text', text: 'You are chatting with SeSMap agents.' }])
 const msgBoxRef = ref(null)
 const atBottom = ref(true)
@@ -348,7 +348,7 @@ function buildGalleryIndex() {
     const [folder, ...rest] = rel.split('/')
     if (!folder) continue
     const name = rest.join('/') // 相对 folder 的路径（用于展示/排序）
-    // ★ 依据 URL 去重（同一资源不重复加入）
+    // 依据 URL 去重（同一资源不重复加入）
     if (seen.has(url)) continue
     seen.add(url)
     ;(g[folder] ||= []).push({ name, url, path: rel })
@@ -362,7 +362,7 @@ function buildGalleryIndex() {
 }
 onMounted(buildGalleryIndex)
 
-// 别名映射：按你的需求补/改
+// 别名映射
 const FOLDER_ALIASES = {
   air: [
     'air', 'air pollution', 'pm2.5', 'pm25', 'particulate', 'aerosol',
@@ -579,7 +579,7 @@ function isGalleryCommand(text){
   return (
     /\b(semantic\s*source\s*gallery|semantic\s*gallery|gallery)\b/.test(t) ||   // gallery / Semantic Source gallery
     /图片库|图集/.test(text || '') ||            // 中文触发词
-    /^\s*collect\b/i.test(text || '')            // 你之前用的“collectxxxx”
+    /^\s*collect\b/i.test(text || '')            // “collectxxxx” 形式
   )
 }
 
@@ -622,7 +622,7 @@ function toPaperItems(folder, items) {
        // 提醒：PaperList 分组模式内部已按组维护选择，不强制全局唯一
        name: pretty,           // PaperList 优先显示 name
        title: pretty,          // 兜底
-       content: img.url,       // ★ PaperList 用它当缩略图
+       content: img.url,       // PaperList 用它当缩略图
        thumbUrl: img.url,      // 兼容
        pdfUrl: pdfUrlForImage(folder, img),        // 让“眼睛”优先打开对应论文 PDF
        projectId: sourceInfo.projectId,
@@ -1257,12 +1257,12 @@ async function handleSend(msg) {
      return
    }
  
-  // D) 走后端 LLM（保留你的原逻辑）
+  // D) 走后端 LLM
   try {
     const res = await sendQueryToLLM(msg, selectedLLM.value, {
       messages: messages.value,
       systemPrompt: systemPrompt.value
-      // 如果你将来想显式标记子空间命令，也可以在这里按需加上：
+      // 可选：显式标记子空间命令
       // task: /subspace/i.test(msg) ? 'subspace' : undefined
     })
     if (typeof res === 'string') {

@@ -3,7 +3,7 @@ import { ref, inject, onMounted, onBeforeUnmount } from 'vue'
 import ChatDock from './ChatDock.vue'
 import MarkdownView from './MarkdownView.vue'
 import { sendQueryToLLM, interpretLLMResponse } from '@/api'
-import { routeCommand } from '../lib/commandRouter'   // ← 注意相对路径：components → lib
+import { routeCommand } from '../lib/commandRouter'   // 注意相对路径：components → lib
 
 // 1) 统一拿 controller（优先 inject，其次 window），并在就绪事件时更新
 const ctrlRef = ref(null)

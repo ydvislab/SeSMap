@@ -109,7 +109,7 @@ Rules:
 TASK_PROMPTS = {
     "literature": PROMPT_LITERATURE_SEARCH,
     "subspace":   PROMPT_SUBSPACE_ANALYSIS,
-    "msu_summary": PROMPT_MSU_SUMMARY,  # ✨ 新增
+    "msu_summary": PROMPT_MSU_SUMMARY,
     "step_title": PROMPT_STEP_TITLE,
     "hsu_hover_summary": PROMPT_HSU_HOVER_SUMMARY,
     "stepwise_msu_filter": PROMPT_STEPWISE_MSU_FILTER,
@@ -1062,7 +1062,7 @@ def query_gpt():
             "mode": "subspace/control",
             "payload": {
                 "text": command,
-                # 新增：告诉前端当前指令针对哪个 case
+                # 告诉前端当前指令针对哪个 case
                 "project_id": project_id  # e.g. "case1" / "case2" / "case3" / null
             },
             "meta": {}
@@ -1194,7 +1194,7 @@ def query_gpt():
                     else:
                         return app.response_class("Please specify which project to query (case1 or case2).", mimetype="text/plain"), 200
 
-                # ✨ 上下文压缩 → 作为检索语义前缀
+                # 上下文压缩 → 作为检索语义前缀
                 ctx_summary = _condense_messages_to_summary(messages_from_client)
                 condensed_q = (ctx_summary + "\n\n" if ctx_summary else "") + (intent.get("question") or user_query)
 

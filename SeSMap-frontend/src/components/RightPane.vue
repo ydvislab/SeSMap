@@ -114,7 +114,7 @@ onMounted(() => {
       ? payload.links.map(link => ({ ...link, height: computeInitialLinkHeight(link, nodes) }))
       : []
 
-    // ② 再分组（如果你有这一步）
+    // ② 再分组
     const hsus = groupHSUs(nodes, links)
 
     // ③ 取 mini 色板快照（多重兜底，保证拿到 fillByNode/alphaByNode）
@@ -573,7 +573,7 @@ function onDrop(stepIdx, linkIdx, e) {
 function onDragEnd() {
   dragging.from = dragging.to = dragging.selectionOrigin = null
 }
- /** ========== NEW：按 HSU 分组   路径排序 ========== */
+ /** ========== 按 HSU 分组   路径排序 ========== */
  function groupHSUs(nodes, links) {
    const keyOf = (n) => `${n.panelIdx}|${n.q},${n.r}`
    const map = new Map() // key -> { key, panelIdx,q,r,country_id, msus:[{id,text,checked}] }
@@ -620,7 +620,7 @@ function onDragEnd() {
    return keys.map(k => map.get(k))
  }
  
- /** ========== NEW：收集勾选 MSU -> 发起“总结请求” ========== */
+ /** ========== 收集勾选 MSU -> 发起“总结请求” ========== */
  function summarizeStep(stepIdx) {
    const s = steps.value[stepIdx]
    if (!s) return

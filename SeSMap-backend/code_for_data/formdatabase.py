@@ -83,7 +83,7 @@ def main() -> int:
     with torch.no_grad():
         emb = sbert.encode(sentences, batch_size=32, convert_to_tensor=True,
                            device=args.device, show_progress_bar=True)
-        # 关键：整批一次性 forward。Bert2DMapper.forward 里有 out/out.max(dim=0) 的“按批归一化”，
+        # 整批一次性 forward。Bert2DMapper.forward 里有 out/out.max(dim=0) 的“按批归一化”，
         # 若像原来那样每次只喂 1 句(batch=1)，会把每个 MSU 都压成同一个坐标 [10,10]（垃圾输出）。
         coords = mapper(emb).cpu().numpy().tolist()
     for i, c in zip(text_idx, coords):

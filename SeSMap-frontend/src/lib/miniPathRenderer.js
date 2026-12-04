@@ -32,11 +32,11 @@ export function renderMiniPath(svgEl, link, nodes, opts = {}) {
     FLIGHT: { stroke:'#4a5f7e', width:(opts.strokeWidth ?? 1.4), dash:'4,4', opacity:0.95 },
   };
 
-   //  新增：从 opts 里拿映射（保存时传入）
+   //  从 opts 里拿映射（保存时传入）
   const colorByCountry = opts.colorByCountry || null;
   const colorByPanelCountry = opts.colorByPanelCountry || null;
 
-  // ★ NEW：透明度映射
+  // 透明度映射
   const alphaByNode = opts.alphaByNode || null;        // Map|Object，key "panelIdx:q,r"
   const borderColorByNode = opts.borderColorByNode || null;
   const borderWidthByNode = opts.borderWidthByNode || null;
@@ -44,7 +44,7 @@ export function renderMiniPath(svgEl, link, nodes, opts = {}) {
   const defaultAlpha = (typeof opts.defaultAlpha === 'number') ? opts.defaultAlpha : 1;
 
 
-  // 如果你文件里还没有 pick 辅助函数，加一个非常小的：
+  // pick 辅助函数
   const pick = (mapLike, key) => {
     if (!mapLike) return null;
     const k1 = key, k2 = String(key);
@@ -86,7 +86,7 @@ export function renderMiniPath(svgEl, link, nodes, opts = {}) {
     : (cid) => cid;
 
   const resolveNodeColor = (n) => {
-    // ★ 优先：逐节点覆盖（冲突区 Alt 上色）
+    // 优先：逐节点覆盖（冲突区 Alt 上色）
     if (n) {
       const nodeKey = `${n.panelIdx}:${n.q},${n.r}`; // 与 useLinkCard / 右卡一致的键
       const nodeFill = pick(fillByNode, nodeKey);
@@ -118,7 +118,7 @@ export function renderMiniPath(svgEl, link, nodes, opts = {}) {
   }
 
 
-  // ⭐ 修改：颜色解析（面板|国家 → 全局国家 → modality）
+  // 颜色解析（面板|国家 → 全局国家 → modality）
   const colorOfNode = (n) => {
     const nodeKey = `${n.panelIdx}:${n.q},${n.r}`;
     const fill = pick(fillByNode, nodeKey);

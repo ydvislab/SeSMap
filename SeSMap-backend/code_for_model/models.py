@@ -165,7 +165,7 @@ def standardize_layout(z: np.ndarray) -> np.ndarray:
 def evaluate_quick(x: np.ndarray, z: np.ndarray, k: int):
     """返回 (trustworthiness, knnOv@k)。"""
     from sklearn.manifold import trustworthiness
-    # 注意: kneighbors(X=None) 已自动排除自身, 不可再切 [:, 1:], 否则丢掉最近邻、变成第2..k+1近邻
+    # kneighbors(X=None) 已自动排除自身, 不可再切 [:, 1:], 否则丢掉最近邻、变成第2..k+1近邻
     ix = NearestNeighbors(n_neighbors=k).fit(x).kneighbors(return_distance=False)
     iz = NearestNeighbors(n_neighbors=k).fit(z).kneighbors(return_distance=False)
     overlap = float(np.mean([len(set(a) & set(b)) / k for a, b in zip(ix, iz)]))

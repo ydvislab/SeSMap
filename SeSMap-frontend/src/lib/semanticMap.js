@@ -188,7 +188,7 @@ const LAYOUT = {
   TARGET_COLS: 3,          // 目标列数（默认 3）
   MAX_COLS: 5,             // 大屏最多 4 列（可按需改）
   MIN_COLS: 1,
-  GAP: 20,                 // 卡片间距，沿用你已有的 SUBSPACE_GAP 也可
+  GAP: 20,                 // 卡片间距
   PAD_H: 12,               // playground 水平内边距
   ASPECT: 0.72,            // 高/宽，决定子空间纵横比（可调 0.7~0.8）
   MIN_W: STYLE.SUBSPACE_MIN_W,
@@ -288,10 +288,10 @@ export async function initSemanticMap({
     flightDeleteTargetLink: null,
     flightDeleteTargetSignature: null,
     hoveredHex: null,
-    highlightedHexKeys: new Set(),  // ★ NEW：仅用于 hover 预览
+    highlightedHexKeys: new Set(),  // 仅用于 hover 预览
     _clickTimer: null,
-    _awaitingSingle: false,   // ★ NEW：是否在等待触发单击处理
-    _lastClickAt: 0,          // ★ NEW：最近一次 click 的时间戳（非必须，但留作需要）
+    _awaitingSingle: false,   // 是否在等待触发单击处理
+    _lastClickAt: 0,          // 最近一次 click 的时间戳（非必须，但留作需要）
     insertMode: null, 
     uiPref: {
       route: false,          // 按钮想保持“Route Select 绿色”
@@ -304,7 +304,7 @@ export async function initSemanticMap({
     persistentHexKeys: new Set(),
     excludedHexKeys: new Set(),
     selectedRouteIds: new Set(),
-    selectedEdgeKeys: new Set(),  // NEW: selected single-edge set (undirected keys)   // ★ 新增：当前被选中的“整条线路”的 id 集合（统计 road/river/flight）
+    selectedEdgeKeys: new Set(),  // selected single-edge set (undirected keys)   // 当前被选中的“整条线路”的 id 集合（统计 road/river/flight）
     modKeys: { ctrl: false, meta: false, shift: false, alt: false },
     _isConfirmingAltColor: false,
     _lastSnapshot: null,
@@ -316,7 +316,7 @@ export async function initSemanticMap({
     // 回调 & 容器
     onSubspaceRename: null,
     onMainTitleRename: null,
-    // ★ FIX: 点击 hex 时把完整 MSU 数据抛给上层（可选）
+    // 点击 hex 时把完整 MSU 数据抛给上层（可选）
     onHexClick: null,
     playgroundEl,
     globalOverlayEl,
@@ -324,9 +324,9 @@ export async function initSemanticMap({
     // 数据
     currentData: null,
     currentProjectId: initialProjectId || initialData?.project_id || initialData?.projectId || null,
-    countryKeysGlobal: new Map(),   // ★ 新增：全局 { country_id -> Set("panel|q,r") }
-    focusCountryId: null,   // ★ 当前 Alt 高亮的国家（跨面板生效）
-    focusMode: 'filled',      // ★ 新增：'filled' | 'outline'
+    countryKeysGlobal: new Map(),   // 全局 { country_id -> Set("panel|q,r") }
+    focusCountryId: null,   // 当前 Alt 高亮的国家（跨面板生效）
+    focusMode: 'filled',      // 'filled' | 'outline'
 
     // —— Alt 聚焦隔离 & 面板级聚焦覆盖 —— //
     altIsolatedPanels: new Set(),     // 被隔离 Alt 聚焦的面板索引集合（复制面板会加入）
@@ -338,7 +338,7 @@ export async function initSemanticMap({
     hoveredTooltipBucket: null,
     lastHexTooltipClient: null,
 
-    // ★ 新增：全局（跨子空间）国家颜色表 + 开关
+    // 全局（跨子空间）国家颜色表 + 开关
     globalCountryColors: new Map(),  // Map<normalizedCountryId, "#RRGGBB">
     syncCountryColorAcrossPanels: true, // 打开后，任何一次给某国设色，会同步到全部子空间
 
@@ -792,7 +792,7 @@ export async function initSemanticMap({
   // 约定：includeConflicts = true 用于 Hover 预览；false 用于 Click 应用/上色
   function getCountryKeysFiltered(panelIdx, countryId, includeConflicts = false) {
     const cid = normalizeCountryId(countryId);
-    const allKeys = new Set(getCountryKeysInPanel(panelIdx, cid)); // 你原有函数，返回该面板该国家的全量 hexKey
+    const allKeys = new Set(getCountryKeysInPanel(panelIdx, cid)); // 返回该面板该国家的全量 hexKey
     if (includeConflicts) return allKeys;
     const conflictKeys = getConflictKeysForCountry(panelIdx, cid);
     // 差集：去掉冲突区
@@ -830,12 +830,12 @@ export async function initSemanticMap({
 function setVisible(el, on) {
   if (!el) return;
   el.dataset.visible = on ? '1' : '0';
-  // 若你项目是用 class 控制，也可改成 el.classList.toggle('hidden', !on)
+  // 也可用 el.classList.toggle('hidden', !on)
   el.style.display = on ? '' : 'none';
 }
 
 function getAllSubspaceEls(rootEl) {
-  // 你的每个子空间根节点 className 若不是 '.subspace'，请改成实际 class
+  // 子空间根节点的 className 为 '.subspace'
   return Array.from(rootEl.querySelectorAll('.subspace'));
 }
 
@@ -1131,7 +1131,7 @@ function getPanelCountryColor(panelIdx, cidRaw) {
   const rec = panelMap?.get?.(cid);
   if (rec?.color) return rec.color;
 
-  // 3) 旧的“getCountryColorOverride(panelIdx, cid)”兜底（如果你保留了它）
+  // 3) 旧的“getCountryColorOverride(panelIdx, cid)”兜底
   if (typeof getCountryColorOverride === 'function') {
     const tmp = getCountryColorOverride(panelIdx, cid);
     if (tmp?.color) return tmp.color;
@@ -1458,7 +1458,7 @@ function publishToStepAnalysis() {
     }
 
     if (typeof window !== 'undefined' && window.dispatchEvent) {
-      // ★ 给导出的 links 也盖上名字，保证外部拿到的 link 已包含 panelNames / panelNamesByIndex
+      // 给导出的 links 也盖上名字，保证外部拿到的 link 已包含 panelNames / panelNamesByIndex
       stampSubspaceNamesOnAllLinks(links);
       const panelNamesByIndex = getSubspaceNameMap();
 
@@ -1480,7 +1480,7 @@ function _gatherByCoordFromSubspace(panelIdx, q, r) {
   const space = App?.currentData?.subspaces?.[panelIdx];
   const list1 = Array.isArray(space?.hexList) ? space.hexList : [];
 
-  // 2) 如果你前面有保存过“未去重原始表”（推荐），也合并进来兜底
+  // 2) 若存在“未去重原始表”，也合并进来兜底
   const list2 = Array.isArray(App?._rawHexListByPanel?.[panelIdx]) ? App._rawHexListByPanel[panelIdx] : [];
 
   // 合并两个来源，但按引用去重
@@ -2111,7 +2111,7 @@ function renderBucketTooltipHTML(bucket) {
   function setCountryFocus(countryId, mode = 'filled') {
     // 切换聚焦国家 → 清除 release toggle 状态
     if (typeof App !== 'undefined' && App._releaseToggleByPanel) {
-      // 找到当前面板 idx，这里假设传入的是全局焦点，可根据你的上下文选择具体 idx
+      // 找到当前面板 idx，这里假设传入的是全局焦点
       // 若已有 panelIdx 参数或可获取当前 activePanelIdx，请替换掉 0
       const panelIdx = 0;
       App._releaseToggleByPanel.set(panelIdx, false);
@@ -2127,7 +2127,7 @@ function renderBucketTooltipHTML(bucket) {
   }
 
 
-  // ★ FIX: 访问全量 msu_index 并解析
+  // 访问全量 msu_index 并解析
   function getMSUIndex() {
     // 允许 key 是字符串或数字；JS 访问时会自动转字符串
     return (App.currentData && App.currentData.msu_index) || {};
@@ -2155,7 +2155,7 @@ function renderBucketTooltipHTML(bucket) {
   }
 
 
-  // ★ 可选：国家 ID 归一化（当不同面板用不同 id 表示同一国家时）
+  // 可选：国家 ID 归一化（当不同面板用不同 id 表示同一国家时）
   // 用 controller.setCountryIdAlias(...) 可注入 { "p0_c1":"CN", "p1_c01":"CN" } 这样的映射
   App.countryIdAlias = new Map();
   function normalizeCountryId(cid) {
@@ -2458,14 +2458,14 @@ function renderBucketTooltipHTML(bucket) {
     return out;
   }
 
-  // ★ 新增：面板内某国家参与的“冲突区域” key 集合
+  // 面板内某国家参与的“冲突区域” key 集合
   function getConflictKeysForCountryInPanel(panelIdx, countryIdRaw) {
     const cid = normalizeCountryId(countryIdRaw);
     return getConflictKeysInPanel(panelIdx, new Set([cid]));
   }
 
 
-  // ★ 新增：跨所有面板，取同一国家（规范 id 后）的全部 hex key
+  // 跨所有面板，取同一国家（规范 id 后）的全部 hex key
   function getCountryKeysAllPanels(countryIdRaw) {
     const out = new Set();
     const cid = normalizeCountryId(countryIdRaw);
@@ -2501,7 +2501,7 @@ function renderBucketTooltipHTML(bucket) {
       });
     }
 
-    // 颜色：来自 App.panelCountryColors（你的存储结构）
+    // 颜色：来自 App.panelCountryColors
     if (App && App.panelCountryColors instanceof Map) {
       App.panelCountryColors.forEach((m, panelIdx) => {
         if (!(m instanceof Map)) return;
@@ -2577,14 +2577,14 @@ function renderBucketTooltipHTML(bucket) {
     const fillByNode = {};
     if (App && App.panelConflictColors instanceof Map) {
       App.panelConflictColors.forEach((rec /*, panelIdx */) => {
-        const fallback = (App.config?.background || '#ffffff');        // NEW: 底色兜底
-        const color = rec?.color ?? fallback;                           // NEW: 没配色也用底色
+        const fallback = (App.config?.background || '#ffffff');        // 底色兜底
+        const color = rec?.color ?? fallback;                           // 没配色也用底色
         const alphaByKey = rec?.alphaByKey;
         if (!(alphaByKey instanceof Map)) return;
         alphaByKey.forEach((a, k) => {
           const keyColon = _keyPipeToColon(k);
           fillByNode[keyColon] = color;                                 // 覆盖国家色
-          if (typeof a === 'number' && a >= 0 && a <= 1) {              // NEW: 同步冲突透明度
+          if (typeof a === 'number' && a >= 0 && a <= 1) {              // 同步冲突透明度
             alphaByNode[keyColon] = a;
           }
         });
@@ -2600,7 +2600,6 @@ function renderBucketTooltipHTML(bucket) {
   }
 
   // —— 颜色/透明度/边框/逐点填充 的右侧快照 ——
-  // 注意：这是在 semanticMap.js 里替换 _buildColorMapsSnapshot 的完整实现
   function _buildColorMapsSnapshot() {
     const colorByCountry = {};
     const colorByPanelCountry = {};
@@ -2613,7 +2612,7 @@ function renderBucketTooltipHTML(bucket) {
     };
     const normalizeCountryId = (cid) => App.countryIdAlias?.get?.(cid) || cid;
 
-    // 1) 颜色（保持你原逻辑）
+    // 1) 颜色
     if (App && App.panelCountryColors instanceof Map) {
       App.panelCountryColors.forEach((m, panelIdx) => {
         if (!(m instanceof Map)) return;
@@ -2744,7 +2743,7 @@ function renderBucketTooltipHTML(bucket) {
 }
 
 
-    // ★ 新增：Route 模式是否开启（键盘 Ctrl/⌘ 或 按钮 Route 绿灯）
+    // Route 模式是否开启（键盘 Ctrl/⌘ 或 按钮 Route 绿灯）
     function isRouteMode(withCtrlLike) {
       return !!withCtrlLike || App.uiPref.route;
     }
@@ -2814,7 +2813,7 @@ function renderBucketTooltipHTML(bucket) {
     // 返回 { colorByCountry: {...}, colorByPanelCountry: {...} }
     function _buildMiniColorMaps() {
       const colorByPanelCountry = {};
-      const colorByCountry = {}; // 目前你主图没有“全局国家改色”，先留空对象
+      const colorByCountry = {}; // 主图暂无“全局国家改色”，留空对象
 
       // 1) 面板级改色（右键调色存这里）：App.panelCountryColors: Map(panelIdx -> Map(countryId -> { color, alphaByKey }))
       App.panelCountryColors.forEach((countryMap, panelIdx) => {
@@ -2825,7 +2824,7 @@ function renderBucketTooltipHTML(bucket) {
           // 主键：用“规范化 id”
           colorByPanelCountry[`${panelIdx}|${cid}`] = entry.color;
 
-          // 兼容：如果你有别名（raw -> canonical），把“原始 id”也一并写入，防止小卡片节点用的是 rawCid
+          // 兼容：若有别名（raw -> canonical），把“原始 id”也一并写入，防止小卡片节点用的是 rawCid
           // App.countryIdAlias: Map(raw -> canonical)
           App.countryIdAlias?.forEach((to, from) => {
             if (to === cid) {
@@ -2835,7 +2834,7 @@ function renderBucketTooltipHTML(bucket) {
         });
       });
 
-      // 2) 若以后你做了“全局国家改色”，在这里把 { canonicalCid: color } 写到 colorByCountry 即可
+      // 2) 若以后加入“全局国家改色”，在这里把 { canonicalCid: color } 写到 colorByCountry 即可
 
       return { colorByCountry, colorByPanelCountry };
     }
@@ -2956,7 +2955,7 @@ function _normCid(cid) {
   return (App?.countryIdAlias?.get?.(cid) || cid || '').toString();
 }
 
-// ★ 新增：为“某面板 + 某国家”的全部 hex 重建 alphaMap（遵循你现有的 MSU → 透明度逻辑）
+// 为“某面板 + 某国家”的全部 hex 重建 alphaMap
 function buildAlphaMapForPanelCountry(panelIdx, countryId) {
   const cid = normalizeCountryId(countryId);
   const keys = getCountryKeysInPanel(panelIdx, cid); // Set<"p|q,r">
@@ -2977,7 +2976,7 @@ function buildAlphaMapForPanelCountry(panelIdx, countryId) {
 }
 
 
-// ★ 新增：把某个国家的颜色同步到所有子空间
+// 把某个国家的颜色同步到所有子空间
 function propagateCountryColorToAllPanels(countryId, color) {
   const cid = normalizeCountryId(countryId);
 
@@ -3036,9 +3035,9 @@ function setCountryColorOverride(panelIdx, countryId, color, alphaByKey) {
     }
   }
 
-  // —— 关键：为“该国在该面板里的所有 hex”构造每格透明度 —— //
+  // —— 为“该国在该面板里的所有 hex”构造每格透明度 —— //
   // 规则：优先用 “MSU 基线” -> 没有就用 “渲染时的最终透明度缓存” -> 再没有用默认
-  // —— 关键：为“该国在该面板里的所有 hex”构造每格透明度 —— //
+  // —— 为“该国在该面板里的所有 hex”构造每格透明度 —— //
   const alphaMap = new Map();
   const cidNorm = _normCid(countryId);
   const allKeys = getCountryKeysInPanel(panelIdx, cidNorm); // Set<"p|q,r">
@@ -3059,7 +3058,7 @@ function setCountryColorOverride(panelIdx, countryId, color, alphaByKey) {
 
   perPanel.set(cid, { color, alphaByKey: alphaMap });
 
-  // ★ 可选追加：保证调用 setCountryColorOverride 也能全局同步
+  // 可选追加：保证调用 setCountryColorOverride 也能全局同步
   if (App.syncCountryColorAcrossPanels) {
     propagateCountryColorToAllPanels(countryId, color);
   }
@@ -3392,10 +3391,10 @@ function ensureColorMenu() {
       App._isConfirmingAltColor = false;
     }
     if (pendN && chosen) {
-      // 1) 原面板先落一份（不破坏你原来的 per-panel 行为）
+      // 1) 原面板先落一份（保持 per-panel 行为）
       setCountryColorOverride(pendN.panelIdx, pendN.countryId, chosen, pendN.alphaByKey);
 
-      // 2) ★ 新增：跨子空间同步
+      // 2) 跨子空间同步
       if (App.syncCountryColorAcrossPanels) {
         propagateCountryColorToAllPanels(pendN.countryId, chosen);
       }
@@ -4253,12 +4252,12 @@ function deleteFlightById(routeId) {
         window.__subspaceTitleObserver.disconnect();
         window.__subspaceTitleObserver = null;
       }
-      const root = document.body; // 或者传你子空间容器根节点
+      const root = document.body; // 或子空间容器根节点
       const obs = new MutationObserver(() => {
         refreshLinkNamesFromDOM();
         // 2) 开启监听（用户改名后自动同步）
         watchSubspaceTitleDOM();
-        // 如果你有事件总线导出给右侧卡片，可以一起发布
+        // 可经事件总线同步给右侧卡片
         if (typeof publishToStepAnalysis === 'function') publishToStepAnalysis();
       });
       obs.observe(root, {
@@ -4295,7 +4294,7 @@ function deleteFlightById(routeId) {
     const names = [];
     for (let i = 0; i < path.length; i++) {
       const p = path[i];
-      const pIdx = resolvePanelIdxForPathPoint(p, link, i); // 你已有的工具，能处理 flight 跨子空间
+      const pIdx = resolvePanelIdxForPathPoint(p, link, i); // 能处理 flight 跨子空间
       names.push(nameByIdx[pIdx] ?? `Subspace ${pIdx}`);
     }
     link.panelNames = names;            // 如 ["background","method","background", ...]（保序、不合并）
@@ -4370,7 +4369,7 @@ function deleteFlightById(routeId) {
     if (indexOfPointInLink(link, panelIdx, q, r) >= 0) return;
 
     const newPt = { q, r, panelIdx };
-    // 注意：保留 flight 的两端 panelIdxFrom/To，不需要改动
+    // 保留 flight 的两端 panelIdxFrom/To，不需要改动
     const insertAt = Math.max(0, Math.min(anchorIndex + 1, link.path.length));
     link.path.splice(insertAt, 0, newPt);
     // anchor 往后移动一个，方便继续“顺序加点”
@@ -4528,7 +4527,7 @@ function deleteFlightById(routeId) {
       });
     }
 
-    // —— NEW：强制默认 = Group Select（无修饰键、无路由/连线偏好） —— //
+    // —— 强制默认 = Group Select（无修饰键、无路由/连线偏好） —— //
     function forceGroupDefault() {
       App.uiPref.route = false;
       App.uiPref.connectArmed = false;
@@ -4538,7 +4537,7 @@ function deleteFlightById(routeId) {
       App.flightStart = null;
       App.modKeys = { ...(App.modKeys||{}), ctrl:false, meta:false, shift:false, alt:false };
 
-      // ★ 新增：彻底清理悬停预览与路线/排除态，避免回到 Group 后残影
+      // 彻底清理悬停预览与路线/排除态，避免回到 Group 后残影
       App.selectedRouteIds.clear();
       App.excludedHexKeys.clear();
       App.highlightedHexKeys.clear();
@@ -4791,7 +4790,7 @@ function deleteFlightById(routeId) {
 
       setVisualState({ connectActive, connectArmed, routeActive, altActive });
 
-      // ★ 模式视觉态变化后，如有悬停，刷新一次预览
+      // 模式视觉态变化后，如有悬停，刷新一次预览
       if (App.hoveredHex) {
         const { panelIdx, q, r } = App.hoveredHex;
         const ctrlLike = overrides ? !!(overrides.ctrl || overrides.meta) : !!(App.modKeys.ctrl || App.modKeys.meta);
@@ -4849,7 +4848,7 @@ function deleteFlightById(routeId) {
           if (armed && !active) {
             // ② 黄 → 绿（active：进入插入模式，但先等待锚点）
             App.uiPref.connectArmed = false;
-            // ★ 进入“等待锚点”的插入态（先点到一条路线上的节点作为锚点）
+            // 进入“等待锚点”的插入态（先点到一条路线上的节点作为锚点）
             App.insertMode = { routeId: null, anchorIndex: -1, inserting: true, awaitingAnchor: true };
             computeAndApply();
             return;
@@ -4890,7 +4889,7 @@ function deleteFlightById(routeId) {
   return;
 }
 
-  // NEW: 给定一个点，找出“包含该点”的所有整条链路 IDs（按你重申的‘邻居=整条链路’）
+  // 给定一个点，找出“包含该点”的所有整条链路 IDs
   function getRouteIdsByNode(panelIdx, q, r){
     const out = new Set();
     (App._lastLinks || []).forEach(link => {
@@ -4928,7 +4927,7 @@ function deleteFlightById(routeId) {
     return (pIdx0 === panelIdx && p0.q === q && p0.r === r);
   }
 
-  // 在不改动原函数的前提下，重算路线点并“保留额外单点”
+  // 重算路线点并“保留额外单点”
   function recomputePersistentFromRoutesPreservingExtras() {
     // 1) 记录当前已选的所有点（含此前 Ctrl 叠加的单点）
     const extras = new Set(App.persistentHexKeys || []);
@@ -4979,7 +4978,7 @@ function deleteFlightById(routeId) {
         }
       }
     });
-    // ★ 集合变更后立即重画
+    // 集合变更后立即重画
     drawOverlayLinesFromLinks(App._lastLinks, App.allHexDataByPanel, App.hexMapsByPanel, !!App.flightStart);
   
   }
@@ -5009,9 +5008,9 @@ function deleteFlightById(routeId) {
       if (e.key === 'Shift')   App.modKeys.shift = down;
       if (e.key === 'Alt')     App.modKeys.alt  = down;
 
-      ModeUI.computeAndApply();  // ← 读取 App.modKeys，自动回落
+      ModeUI.computeAndApply();  // 读取 App.modKeys，自动回落
 
-      // ★ 若正在悬停，重算预览
+      // 若正在悬停，重算预览
       if (App.hoveredHex) {
           const { panelIdx, q, r } = App.hoveredHex;
           App.highlightedHexKeys = computeHoverOrCountryPreview(panelIdx, q, r, {
@@ -5023,7 +5022,7 @@ function deleteFlightById(routeId) {
         }
 
       if (!down && e.key === 'Alt' && !App.uiPref.area) {
-        App.activeAltCountry = null;   // ★ 退出 ALT，清掉当前国家
+        App.activeAltCountry = null;   // 退出 ALT，清掉当前国家
       }
 
     };
@@ -5129,7 +5128,7 @@ function deleteFlightById(routeId) {
     releaseBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const idxNow = Number(div.dataset.index ?? i);
-      releaseSubspaceSelections(idxNow);            // ← 调用下面的新函数
+      releaseSubspaceSelections(idxNow);
     });
     div.appendChild(releaseBtn);
 
@@ -5270,7 +5269,7 @@ function deleteFlightById(routeId) {
 
     const msuIndex = (App.currentData && App.currentData.msu_index) ? App.currentData.msu_index : null;
 
-    // >>> 新增：为当前 panel 的 svg 定义斜线 pattern
+    // 为当前 panel 的 svg 定义斜线 pattern
     ensureHatchDefs(svg, panelIdx);
 
     // 尺寸计算
@@ -5284,7 +5283,7 @@ function deleteFlightById(routeId) {
     svg.attr('width', width).attr('height', height);
     overlay.attr('width', width).attr('height', height);
 
-    // ★ 新增：panel 背景点击捕获（空白处点击=回到 Group 并清理选集）
+    // panel 背景点击捕获（空白处点击=回到 Group 并清理选集）
     let bg = svg.select('rect.bg-capture');
     if (bg.empty()) {
       bg = svg.insert('rect', ':first-child')   // 放在最底层
@@ -5370,14 +5369,14 @@ const mode = getPanelLayoutMode(panelIdx);
     const cmap = new Map(); // country_id -> Set(keys)
     hexList.forEach(h => {
       if (!h.country_id) return;
-      const normId = normalizeCountryId(h.country_id);  // ★ 归一化
+      const normId = normalizeCountryId(h.country_id);  // 归一化
       const k = `${panelIdx}|${h.q},${h.r}`;
       if (!cmap.has(normId)) cmap.set(normId, new Set());
       cmap.get(normId).add(k);
     });
     App.countryKeysByPanel[panelIdx] = cmap;
 
-    // ★ 新增：合并到全局索引
+    // 合并到全局索引
     cmap.forEach((set, cid) => {
       if (!App.countryKeysGlobal.has(cid)) App.countryKeysGlobal.set(cid, new Set());
       const gset = App.countryKeysGlobal.get(cid);
@@ -5500,8 +5499,8 @@ const mode = getPanelLayoutMode(panelIdx);
             let color = '#A0A0A0';
             const rawCid = hex?.country_id || null;
             if (rawCid) {
-              const cid = normalizeCountryId(rawCid); // 你已有
-              // 你项目里面板级颜色存储在 App.panelCountryColors（Map）
+              const cid = normalizeCountryId(rawCid);
+              // 面板级颜色存储在 App.panelCountryColors（Map）
               // 先查面板覆盖色
               const panelMap = App.panelCountryColors?.get(panelIdx);
               const rec = panelMap?.get?.(cid);
@@ -5564,7 +5563,7 @@ const mode = getPanelLayoutMode(panelIdx);
               handleSingleClick(panelIdx, d.q, d.r, withCtrl, withShift);
             }, STYLE.CLICK_DELAY);
             // 统一：点击时抛出“该 hex 的完整（含多国）数据”
-            if (!(App.modKeys && (App.modKeys.alt || App.uiPref.area))) {      // ← Alt 流程：仅预览，不抛事件
+            if (!(App.modKeys && (App.modKeys.alt || App.uiPref.area))) {      // Alt 流程：仅预览，不抛事件
               emitHexClick(panelIdx, d.q, d.r, d);
             }
 
@@ -5593,7 +5592,7 @@ const mode = getPanelLayoutMode(panelIdx);
                 const bucket = getBucket(panelIdx, q, r);
                 const countryId = getScopedBucketCountries(bucket).values().next().value || null;
                 if (!countryId) return;
-                const { keys, alphaByKey } = buildAlphaRampFor(panelIdx, countryId); // 你现有的方法
+                const { keys, alphaByKey } = buildAlphaRampFor(panelIdx, countryId);
                 App._pendingColorEdit = {
                   panelIdx,
                   countryId,
@@ -5849,12 +5848,12 @@ const mode = getPanelLayoutMode(panelIdx);
         const k = edgeKey(a[0],a[1], b[0],b[1]);
 
         if (!focusCid) {
-          // ★ 非 Alt：如你之前的逻辑（全部国家一起画）
+          // 非 Alt：全部国家一起画
           const prev = otherEdges.get(k);
           if (prev) prev.dashed = prev.dashed || dashed;
           else otherEdges.set(k, { a, b, dashed });
         } else {
-          // ★ Alt：只把“focus 国家格子与非 focus 邻居”的边划到 focusEdges；
+          // Alt：只把“focus 国家格子与非 focus 邻居”的边划到 focusEdges；
           // 其余边归 other（很浅显示）
           const currHasFocus = currSet.has(focusCid);
           const nbHasFocus   = nbSet.has(focusCid);
@@ -6022,7 +6021,7 @@ const mode = getPanelLayoutMode(panelIdx);
         q: p.q, r: p.r
       }));
 
-      // 2) 若这条线路被选中：按排除点过滤（关键改动）
+      // 2) 若这条线路被选中：按排除点过滤
       let pts = ptsRaw;
       const lk = linkKey(link);
       if (App.selectedRouteIds.has(lk)) {
@@ -6532,7 +6531,7 @@ function updateHexStyles() {
 
   });
 
-  // —— 边界重绘（保持你的原逻辑）—— //
+  // —— 边界重绘—— //
   App.currentData?.subspaces?.forEach((space, i) => {
     const svg = App.subspaceSvgs[i];
     if (!svg || svg.empty()) return;
@@ -6578,7 +6577,7 @@ function updateHexStyles() {
         const ka = key(a.panelIdx, a.q, a.r);
         const kb = key(b.panelIdx, b.q, b.r);
 
-        // ★ 关键：如果任一端被排除了，就不要把这条边放进连通图
+        // 如果任一端被排除了，就不要把这条边放进连通图
         if (App.excludedHexKeys.has(ka) || App.excludedHexKeys.has(kb)) continue;
 
         ensure(ka).add(kb);
@@ -6588,7 +6587,7 @@ function updateHexStyles() {
     return adj;
   }
 
-  // ==== NEW: 基于“整条线路”的 star：返回所有“包含 (panelIdx,q,r)” 的线路上所有点 ====
+  // ==== 基于“整条线路”的 star：返回所有“包含 (panelIdx,q,r)” 的线路上所有点 ====
   function lineStarKeys(panelIdx, q, r, opts = { includeFlight: true }) {
     const result = new Set();
     const matchAt = (pt, link, i) => {
@@ -6660,7 +6659,7 @@ function updateHexStyles() {
   }
 
 
-  // ★ NEW：从某个 key 出发，拿到“整条连通分量”（Set<key>）
+  // 从某个 key 出发，拿到“整条连通分量”（Set<key>）
    function getComponentKeysFrom(adj, startKey) {
      const visited = new Set([startKey]);
      const q = [startKey];
@@ -6673,14 +6672,14 @@ function updateHexStyles() {
      return visited;
    }
  
-   // ★ NEW：批量选中/取消一个点所在的整条连通分量
+   // 批量选中/取消一个点所在的整条连通分量
    function selectComponent(panelIdx, q, r) {
       const k = pkey(panelIdx, q, r);
       const adj = buildUndirectedAdjacency();
       const comp = getComponentKeysFrom(adj, k);
       comp.forEach(kk => {
         App.persistentHexKeys.add(kk);
-        App.excludedHexKeys.delete(kk);   // ★ NEW：被选中的点不应再保留“排除”标记
+        App.excludedHexKeys.delete(kk);   // 被选中的点不应再保留“排除”标记
       });
     }
 
@@ -6690,7 +6689,7 @@ function updateHexStyles() {
       const comp = getComponentKeysFrom(adj, k);
       comp.forEach(kk => {
         App.persistentHexKeys.delete(kk);
-        //（可选）也可以把 comp 内的排除清掉，看你的需求：
+        //（可选）也可以把 comp 内的排除清掉：
         // App.excludedHexKeys.delete(kk);
       });
     }
@@ -6701,7 +6700,7 @@ function updateHexStyles() {
     const key = `${q},${r}`;
     let items = [];
 
-    // 1) 直接从 buckets 取（如果你在 render 阶段已经 buildBuckets）
+    // 1) 直接从 buckets 取（render 阶段已 buildBuckets 时）
     try {
       const m = App?.hexBucketsByPanel?.[panelIdx];
       const b = m && typeof m.get === 'function' ? m.get(key) : null;
@@ -6716,7 +6715,7 @@ function updateHexStyles() {
       }
     } catch (e) {}
 
-    // 3) 你的“原始未去重列表”备份
+    // 3) “原始未去重列表”备份
     try {
       const raw = App?._rawHexListByPanel?.[panelIdx];
       if (Array.isArray(raw)) {
@@ -6732,7 +6731,7 @@ function updateHexStyles() {
       }
     } catch (e) {}
 
-    // 5) 其它你项目里常见的缓存（可能已去重，作为最后兜底）
+    // 5) 其它缓存（可能已去重，作为最后兜底）
     try {
       const all = App?.allHexDataByPanel?.[panelIdx] || [];
       if (Array.isArray(all)) {
@@ -6801,7 +6800,7 @@ function updateHexStyles() {
       const q = parseInt(qStr, 10);
       const r = parseInt(rStr, 10);
 
-      // ★ 直接用多路兜底聚合器（不会被“最上层覆盖”影响）
+      // 直接用多路兜底聚合器（不会被“最上层覆盖”影响）
       const agg = _gatherAt(panelIdx, q, r);
       if (!agg.ok) continue;
 
@@ -6820,7 +6819,7 @@ function updateHexStyles() {
       });
     }
 
-    // ===== 下面是你原来的“切段生成 links”逻辑，保持不变 =====
+    // ===== 切段生成 links =====
     const links = [];
     const inSet = (p) => keySet.has(`${p.panelIdx}|${p.q},${p.r}`);
     const usedKeys = new Set();
@@ -7014,7 +7013,7 @@ function updateHexStyles() {
         };
         App.lastSelectionKind = 'conflict-preview';
         updateHexStyles();
-        return; // ← 不改 persistent、不 emit
+        return; // 不改 persistent、不 emit
       } else {
         // Alt 点击普通国家格：只把整国放入“高亮预览”，用于右键确认上色
         const bucket = getBucket(panelIdx, q, r);
@@ -7038,12 +7037,12 @@ function updateHexStyles() {
 
           App.lastSelectionKind = 'country-preview';
           updateHexStyles();
-          return; // ← 同样不改 persistent、不 emit
+          return; // 同样不改 persistent、不 emit
         }
       }
     }
 
-    // 普通点击前：轻量降级 Alt 聚焦（不动你的上色记录）
+    // 普通点击前：轻量降级 Alt 聚焦（保留上色记录）
     degradeFocusToOutlineFor(panelIdx);
 
     // 清掉“预览”态
@@ -7174,7 +7173,7 @@ function updateHexStyles() {
     App.routeDraft = null;
     App.flightStart = null;
     App.flightDraft = null;  
-      // ★ 更新选中路线集合（尊重 Ctrl 并/差集）
+      // 更新选中路线集合（尊重 Ctrl 并/差集）
      if (!App.selectedRouteIds) App.selectedRouteIds = new Set();
      const rid = link.id || link._uid;
      const ctrlLike = !!(App.uiPref?.route || App.modKeys?.ctrl || App.modKeys?.meta);
@@ -7239,7 +7238,7 @@ function updateHexStyles() {
         d.path.push(here);
       }
 
-       // ★ 选中整条新建航线（路线级）——支持 Ctrl 并/差集
+       // 选中整条新建航线（路线级）——支持 Ctrl 并/差集
        const rid = (typeof linkKey === 'function') ? linkKey(d) : (d.id || d._uid);
        if (!App.selectedRouteIds) App.selectedRouteIds = new Set();
        const ctrlLike = !!(event?.ctrlKey || event?.metaKey || App.uiPref?.route || App.modKeys?.ctrl || App.modKeys?.meta);
@@ -7255,16 +7254,16 @@ function updateHexStyles() {
 
       App.lastSelectionKind = 'route';
 
-      // ★ 清理预览/hover/单点残留，避免端点常亮
+      // 清理预览/hover/单点残留，避免端点常亮
       App.highlightedHexKeys?.clear?.();
       App.hoveredHex = null;
       App.selectedHex = null;
-      App.flightHoverTarget = null;  // ← 关键：清掉航线 hover 目标
+      App.flightHoverTarget = null;  // 清掉航线 hover 目标
       // 结束构建状态
       App.flightStart = null;
       App.flightDraft = null;
 
-      // ★ 路线→节点：由路线级回填持久选集并统一重绘
+      // 路线→节点：由路线级回填持久选集并统一重绘
       if (typeof recomputePersistentFromRoutesPreservingExtras === 'function') {
         recomputePersistentFromRoutesPreservingExtras();
       }
@@ -7313,7 +7312,7 @@ function updateHexStyles() {
     // —— 预览而非落盘：只保留当前端点（可选：也把倒数第二个点做轻微预览） —— //
     // 预览：先清旧再加新（避免 a,b,c... 残留）
     if (App.highlightedHexKeys && typeof pkey === 'function') {
-      App.highlightedHexKeys.clear();                     // ★ 关键：不累计
+      App.highlightedHexKeys.clear();                     // 不累计
       App.highlightedHexKeys.add(pkey(here.panelIdx, here.q, here.r));
     }
 
@@ -7397,7 +7396,7 @@ function observePanelResize() {
       const h = parseFloat(cs.height);
       if (idx >= 0) {
         const base = App.panelStates[idx] || {};
-        // ★ 程序性布局期间只同步宽高，不打“用户”标记
+        // 程序性布局期间只同步宽高，不打“用户”标记
         App.panelStates[idx] = {
           ...base,
           width: w,
@@ -7449,10 +7448,10 @@ function schedulePanelGeometryRefresh(panelIdx = null) {
     App._rawHexListByPanel = (data.subspaces || []).map(space =>
       Array.isArray(space.hexList) ? space.hexList.slice() : []
     );
-    stampSubspaceNamesOnAllLinks(App._lastLinks);   // ★ 写入子空间名字
-    App.countryKeysGlobal = new Map();   // ★ 新增：全量重建前清空
+    stampSubspaceNamesOnAllLinks(App._lastLinks);   // 写入子空间名字
+    App.countryKeysGlobal = new Map();   // 全量重建前清空
 
-    // ★ 给每条 link 分配稳定 id（若已有 id 则复用，否则生成 _uid）
+    // 给每条 link 分配稳定 id（若已有 id 则复用，否则生成 _uid）
     let _uidSeq = 0;
     (App._lastLinks || []).forEach(link => {
       if (!link) return;
@@ -7486,7 +7485,7 @@ function schedulePanelGeometryRefresh(panelIdx = null) {
     const resizeHandler = () => {
       App.globalOverlayEl.setAttribute('width', App.playgroundEl.clientWidth);
       App.globalOverlayEl.setAttribute('height', App.playgroundEl.clientHeight);
-      applyResponsiveLayout(false);   // ← 新增：窗口变化时重新排布
+      applyResponsiveLayout(false);   // 窗口变化时重新排布
       schedulePanelGeometryRefresh();
     };
     window.addEventListener('resize', resizeHandler);
@@ -7504,7 +7503,7 @@ function schedulePanelGeometryRefresh(panelIdx = null) {
     const ro = new ResizeObserver(() => {
       App.globalOverlayEl.setAttribute('width', App.playgroundEl.clientWidth);
       App.globalOverlayEl.setAttribute('height', App.playgroundEl.clientHeight);
-      applyResponsiveLayout(false);   // ← 新增
+      applyResponsiveLayout(false);
       schedulePanelGeometryRefresh();
     });
     ro.observe(App.playgroundEl);
@@ -8041,7 +8040,7 @@ function _duplicateSubspaceByIndex(srcIdx) {
   // 1) 深拷贝整个子空间（包含 hexList & countries）
   const cloned = JSON.parse(JSON.stringify(src));
 
-  // ★ 在标题后追加 Copy
+  // 在标题后追加 Copy
   cloned.subspaceName = (src.subspaceName || `Subspace${srcIdx}`) + ' Copy';
 
   // 2) 挂到数据上
@@ -8062,9 +8061,9 @@ function _duplicateSubspaceByIndex(srcIdx) {
   renderHexGridFromData(newIndex, cloned, App.config.hex.radius);
   refreshColorOverridesForCurrentAggregation();
 
-  // ★ 新增：复制出来的面板 Alt 只影响自己
+  // 复制出来的面板 Alt 只影响自己
   App.altIsolatedPanels.add(newIndex);
-  // ★ 新增：给该面板准备本地聚焦容器
+  // 给该面板准备本地聚焦容器
   App.panelFocusOverrides.set(newIndex, { countryId: null, mode: null });
 
   // 4) 正常刷新
@@ -8081,7 +8080,7 @@ function _deleteSubspaceByIndex(idx) {
   if (idx < 0 || idx >= App.currentData.subspaces.length) return;
   const removedIdx = Number(idx);
 
-  // ★ 保存滚动位置
+  // 保存滚动位置
   const scroller = App.playgroundEl.closest('.mv-scroller') || App.playgroundEl.parentElement;
   const prevTop  = scroller ? scroller.scrollTop  : 0;
   const prevLeft = scroller ? scroller.scrollLeft : 0;
@@ -8105,7 +8104,7 @@ function _deleteSubspaceByIndex(idx) {
   // 2) 重建连线
   App._lastLinks = _rebuildLinksAfterRemove(App._lastLinks, removedIdx);
   App.currentData.links = App._lastLinks;
-  stampSubspaceNamesOnAllLinks(App._lastLinks);   // ★ 重建后也写入
+  stampSubspaceNamesOnAllLinks(App._lastLinks);   // 重建后也写入
 
   const liveRouteIds = new Set((App._lastLinks || []).map(link => linkKey(link)).filter(Boolean));
   App.selectedRouteIds = new Set(
@@ -8157,7 +8156,7 @@ function _deleteSubspaceByIndex(idx) {
   // 删除后只更新画布边界，不强制重排其它子空间，保留用户当前布局。
   updatePlaygroundBoundsForPanels();
 
-  // ★ 恢复滚动位置（下一帧，待高度稳定后）
+  // 恢复滚动位置（下一帧，待高度稳定后）
   requestAnimationFrame(() => {
     if (scroller) scroller.scrollTo({ top: prevTop, left: prevLeft, behavior: 'auto' });
   });
@@ -8194,7 +8193,7 @@ function _deleteSubspaceByIndex(idx) {
       };
       App.currentData.subspaces.push(newSpace);
 
-      // ★ 保存“原始 hexList”（未去重）
+      // 保存“原始 hexList”（未去重）
       if (!Array.isArray(App._rawHexListByPanel)) App._rawHexListByPanel = [];
       App._rawHexListByPanel[newIndex] = Array.isArray(newSpace.hexList) ? newSpace.hexList.slice() : [];
 
@@ -8357,7 +8356,7 @@ function _deleteSubspaceByIndex(idx) {
 
 
 
-      // ✅ 单独提供 getMiniColorMaps 给 MainView.vue 用
+      // 单独提供 getMiniColorMaps 给 MainView.vue 用
       getMiniColorMaps() {
         return _buildMiniSnapshot();
       },
@@ -8374,11 +8373,11 @@ function _deleteSubspaceByIndex(idx) {
         return (cid) => App.countryIdAlias?.get?.(cid) || cid;
       },
 
-      // ★ FIX: 通过坐标直接拿该格完整信息
-      // ★ 改为“按 bucket 聚合”的版本：冲突格返回并集（不再只取最上层 country）
-      // ★ 通过坐标拿该格“并集版”详情（含每国分组与 MSU 并集）
+      // 通过坐标直接拿该格完整信息
+      // 改为“按 bucket 聚合”的版本：冲突格返回并集（不再只取最上层 country）
+      // 通过坐标拿该格“并集版”详情（含每国分组与 MSU 并集）
       getHexDetail(panelIdx, q, r) {
-        // 先试用多路兜底聚合器（你文件中已有 _gatherAt；若不存在就用 getBucketSafe）
+        // 先试用多路兜底聚合器（优先 _gatherAt，否则 getBucketSafe）
         const agg = (typeof _gatherAt === 'function') ? _gatherAt(panelIdx, q, r) : null;
         if (agg && agg.items && agg.items.length) {
           const modality   = agg.representative.modality;
@@ -8413,7 +8412,7 @@ function _deleteSubspaceByIndex(idx) {
         };
       },
 
-      // ★ FIX: 设置点击回调
+      // 设置点击回调
       setOnHexClick(fn) {
         App.onHexClick = (typeof fn === 'function') ? fn : null;
       },
@@ -8492,7 +8491,7 @@ function _deleteSubspaceByIndex(idx) {
         updateHexStyles();
       },
 
-      // === 显隐控制（重写/新增） ===
+      // === 显隐控制 ===
       hideAllSubspaces() {
         const nodes = App.playgroundEl.querySelectorAll('.subspace');
         nodes.forEach(n => n.style.display = 'none');
@@ -8587,7 +8586,7 @@ function _deleteSubspaceByIndex(idx) {
         const set = new Set(indices || []);
         const nodes = App.playgroundEl.querySelectorAll('.subspace');
 
-        // ⭐ 兜底：若渲染阶段没打上 data-index，这里补齐（防止全显/全隐）
+        // 兜底：若渲染阶段没打上 data-index，这里补齐（防止全显/全隐）
         nodes.forEach((n, i) => {
           if (!n.dataset.index) n.dataset.index = String(i);
         });
@@ -8635,7 +8634,7 @@ function _deleteSubspaceByIndex(idx) {
             names.forEach((nm, i) => { if (nm.toLowerCase() === k) toIdx.add(i); });
           }
         }
-        // 注意：从后往前删，避免索引位移
+        // 从后往前删，避免索引位移
         [...toIdx].sort((a,b)=>b-a).forEach(i => _deleteSubspaceByIndex(i));
       }
 
@@ -8662,7 +8661,7 @@ export function destroySemanticMap(cleanup) {
 
 function renderMarkdownSafe(md) {
   if (!md) return '';
-  // parseInline 适合 tooltip 这种短文本；如果你有多段落再用 marked.parse
+  // parseInline 适合 tooltip 这种短文本；多段落时再用 marked.parse
   const unsafeHtml = marked.parseInline(md);
   // 清洗，避免 XSS
   return DOMPurify.sanitize(unsafeHtml, {

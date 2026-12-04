@@ -64,7 +64,7 @@ onMounted(()=> nextTick(autoResize))
 </template>
 
 <style scoped>
-/* ===== 原样式：一行未改 ===== */
+/* ===== 基础样式 ===== */
 .chat-dock{ position:sticky; bottom:0; padding:10px 12px; background:#fff; border-top:1px solid #eee; }
 .dock-editor{ display:grid; grid-template-columns:minmax(0,1fr) max-content; gap:6px; align-items:end; }
 .dock-textarea{ width:100%; box-sizing:border-box; resize:none; border:1px solid #e5e7eb; border-radius:8px; font:inherit; font-size:12px; line-height:1.4; padding:6px 8px; overflow-y:hidden; }
@@ -85,7 +85,7 @@ onMounted(()=> nextTick(autoResize))
  }
  .send-btn:disabled{ opacity:.45; cursor:not-allowed; }
  .send-btn .icon{ width:14px; height:14px; display:block; }
- /* ✅ 焦点态/hover 都保持灰黑，不出现系统蓝描边 */
+ /* 焦点态/hover 都保持灰黑，不出现系统蓝描边 */
  .send-btn:focus{ outline: none; box-shadow: 0 0 0 2px #e5e7eb; }
  .send-btn:hover{ filter: brightness(0.95); }
 
@@ -96,7 +96,7 @@ onMounted(()=> nextTick(autoResize))
    box-shadow: 0 0 0 3px #e5e7eb;   /* 外发光浅灰 */
  }
 
-/* ===== 新增样式（仅添加，不改动既有规则） ===== */
+/* ===== 扩展样式 ===== */
 
 /* 提示条容器：默认折叠；hover 展开 */
 .dock-hints{
@@ -104,7 +104,7 @@ onMounted(()=> nextTick(autoResize))
   align-items:center;
   gap:8px;
   overflow:hidden;
-  max-height:0;              /* 关键：默认折叠 */
+  max-height:0;              /* 默认折叠 */
   opacity:0;
   transform: translateY(4px);
   transition: max-height .22s ease, opacity .18s ease, transform .22s ease;
@@ -156,7 +156,7 @@ onMounted(()=> nextTick(autoResize))
 .hint-chip:hover{ background:#f3f4f6; border-color:#d1d5db; }
 .hint-chip:active{ transform: scale(0.98); }
 
-/* === 滚动增强（只新增，不改动你已有规则） === */
+/* === 滚动增强 === */
 
 /* 让整行提示在展开时为统一高度，便于内部滚动；并让列表占满剩余空间 */
 .dock-hints{ flex-direction: column; align-items: stretch; gap: 4px; }

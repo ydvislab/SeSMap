@@ -25,7 +25,7 @@ export async function fetchSemanticMap(projectId) {
 export async function createSubspace(payload) {
   const pid = (payload && payload.project_id) || getActiveProjectId();
   const body = { ...(payload || {}) };
-  if (pid) body.project_id = pid;   // ★ 自动带当前 case
+  if (pid) body.project_id = pid;   // 自动带当前 case
 
   const res = await fetch('/api/subspaces', {
     method: 'POST',
@@ -40,7 +40,7 @@ export async function createSubspace(payload) {
 export async function renameSubspace(idx, name) {
   const pid = getActiveProjectId();
   const body = { subspaceName: name };
-  if (pid) body.project_id = pid;   // ★ 带上当前 case
+  if (pid) body.project_id = pid;   // 带上当前 case
 
   const res = await fetch(`/api/subspaces/${idx}`, {
     method: 'PATCH',
@@ -53,7 +53,6 @@ export async function renameSubspace(idx, name) {
 
 
 export async function renameMapTitle(newTitle){
-  // 按你的真实 API 调整 URL / method / body
   await fetch('/api/semantic-map/title', {
     method: 'POST',
     headers: { 'Content-Type':'application/json' },
@@ -86,7 +85,7 @@ export async function sendQueryToLLM(query, llm = 'ChatGPT', opts = {}) {
       throw new Error(msg);
     }
 
-    // ⭐ 新增：若是“子空间显隐”模式，直接路由并返回一个轻量结果
+    // 若是“子空间显隐”模式，直接路由并返回一个轻量结果
     if (data?.mode === 'subspace/control') {
       const cmd = data?.payload?.text || data?.payload?.command || '';
       let projectId = data?.payload?.project_id || null;
@@ -127,7 +126,7 @@ export async function sendQueryToLLM(query, llm = 'ChatGPT', opts = {}) {
         return { mode: 'subspace/control', ok: true, command: cmd, projectId };
       }
 
-      // ⭐ 如果路由器还没在 window 上，先动态导入一遍（副作用执行）
+      // 如果路由器还没在 window 上，先动态导入一遍（副作用执行）
       if (!window.CommandRouter) {
         try {
           await import('./commandRouter.js');  // 路径同上
@@ -163,7 +162,7 @@ export async function sendQueryToLLM(query, llm = 'ChatGPT', opts = {}) {
   // --- 纯文本返回（plain chat） ---
   const text = await res.text();
   if (!res.ok) throw new Error(text || 'Request failed');
-  return text; // ✅ 直接返回纯文本答案
+  return text; // 直接返回纯文本答案
 }
 
 
@@ -270,7 +269,7 @@ function targetWordRange(shape) {
   return shape.crossSubspace || shape.multiPaper ? '90-140 words' : '70-110 words';
 }
 
-// 新增：总结MSU句子的函数（修正版：不再用 task:'subspace'）
+// 总结MSU句子的函数
 // context: { linkType: 'single'|'flight'|'road'|'river', ... } 由 LinkCard 按当前卡片的 link 传入
 export async function summarizeMsuSentences(hopsOrGroups, context = {}) {
   // ---------- 规范化 hops ----------
@@ -408,7 +407,7 @@ REQUIRED OUTPUT:
 {"EvidenceSummary": "<${wordRange}; evidence-based paragraph that matches the SELECTION SHAPE above>"}
   `.trim();
 
-  // ---------- 请求（改动点：task 用 'literature'；按内容类型分流） ----------
+  // ---------- 请求 ----------
   try {
     const res = await fetch('/api/query', {
       method: 'POST',
@@ -429,7 +428,7 @@ REQUIRED OUTPUT:
     if (ct.includes('application/json')) {
       const data = await res.json();
 
-      // 若意外返回了 subspace/control（比如你把 prompt 改成了显隐语句）
+      // 若意外返回了 subspace/control
       if (data?.mode === 'subspace/control') {
         const cmd = data?.payload?.text || data?.payload?.command || '';
         if (window.CommandRouter && window.SemanticMapCtrl && cmd) {
@@ -493,7 +492,7 @@ export async function runSubspaceCommand(naturalText) {
     headers: { 'Content-Type':'application/json' },
     body: JSON.stringify({
       query: naturalText,
-      task: 'subspace'      // 关键：命中后端最高优先级 UI 控制分支
+      task: 'subspace'      // 命中后端最高优先级 UI 控制分支
     })
   });
 

@@ -1,5 +1,5 @@
 // src/api/chat.js
-import { setActiveProjectId } from '../lib/api';   // ✨ 关键：复用 api.js 里对 case 的管理
+import { setActiveProjectId } from '../lib/api';   // 复用 api.js 里对 case 的管理
 
 export async function chatOnce({ query, messages } = {}) {
   const res = await fetch('/api/query', {
@@ -41,7 +41,7 @@ export async function chatOnce({ query, messages } = {}) {
         }
       }
 
-      // ✅ 3) 如果得到了 projectId，就更新全局状态 + 通知 MainView 重载语义图
+      // 3) 如果得到了 projectId，就更新全局状态 + 通知 MainView 重载语义图
       if (projectId) {
         // 写入全局变量（getActiveProjectId 会从 window.__activeProjectId 读）
         setActiveProjectId(projectId);
@@ -83,7 +83,7 @@ export async function chatOnce({ query, messages } = {}) {
   return data;
 }
 
-// 下面这两个保持占位就行，目前你没有在用流式
+// 流式接口占位，当前未使用
 export function chatStream({ query, messages } = {}, onDelta, onDone, onError) {
   const es = new EventSourcePolyfill('/api/chat_stream_sse_not_used');
 }

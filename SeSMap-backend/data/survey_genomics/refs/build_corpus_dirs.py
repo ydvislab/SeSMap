@@ -4,7 +4,7 @@
 结构化摘要按 LABEL 拆成独立段落，便于 MSU 抽取与 discourse-role 归类。"""
 import json, re, sys, shutil
 from pathlib import Path
-BK=Path('/Users/yudong/Desktop/SeSMap/SeSMap-backend')
+BK=Path(__file__).resolve().parents[3]
 SG=BK/'data/survey_genomics'
 CORP=SG/'stages/01_corpus'
 

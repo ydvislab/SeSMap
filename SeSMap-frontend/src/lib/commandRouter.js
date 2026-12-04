@@ -10,14 +10,14 @@ function extractNames(text) {
     .replace(/\band\b/g, ' ')
     .replace(/\bor\b/g, ' ')
     .replace(/和|及/g, ' ')
-    .replace(/subspaces?/g, ' ')   // ← 全局去噪
-    .replace(/子空间/g, ' ');       // ← 全局去噪
+    .replace(/subspaces?/g, ' ')   // 全局去噪
+    .replace(/子空间/g, ' ');       // 全局去噪
   return cleaned.split(zhJoiner).map(s => s.trim()).filter(Boolean);
 }
 
 export function parseCommand(textRaw) {
   const text = String(textRaw || '').trim();
-  const lowered = text.toLowerCase();   // ← 先定义再使用
+  const lowered = text.toLowerCase();   // 先定义再使用
 
   // 0) 空输入
   if (!lowered) return { intent: 'unknown' };

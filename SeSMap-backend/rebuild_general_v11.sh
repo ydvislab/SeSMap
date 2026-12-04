@@ -2,7 +2,7 @@
 # 训练一个新的通用 v11 模型（case1+case2 合并语料，二者都在样本内），
 # 再用它给 case1/case2 重算布局坐标并写成前端数据结构。
 set -e
-cd /Users/yudong/Desktop/SeSMap/SeSMap-backend
+cd "$(dirname "$0")"
 export SESMAP_STAGES_DIR=data/general_v11/stages
 G=$SESMAP_STAGES_DIR
 mkdir -p $G/02_msu $G/04_embeddings $G/05_model

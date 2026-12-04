@@ -47,7 +47,7 @@ select {
 
 /* 固定一个 CSS 变量作为顶栏高度，方便后续统一改 */
 :root{
-  --titlebar-h: 40px;   /* 你要的“扁扁一条”高度 */
+  --titlebar-h: 40px;   /* 标题栏高度 */
   --app-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, "Helvetica Neue", sans-serif;
   --panel-title-size: 14px;
   --panel-title-weight: 650;
@@ -59,7 +59,7 @@ select {
   flex-direction: column;
 }
 
-/* 关键：三栏容器高度 = 100% - 顶栏高度 */
+/* 三栏容器高度 = 100% - 顶栏高度 */
 .app-shell {
   height: calc(100% - var(--titlebar-h));
   /* 也可用 flex: 1;min-height:0; 但明确 height 更稳妥 */

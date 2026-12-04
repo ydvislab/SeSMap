@@ -1,7 +1,7 @@
 #!/bin/bash
 # 用干净的最终方法(v11: 邻域保持投影 + LLM 对应监督)在基因组语料上重建 case3 前端数据。
 set -e
-cd /Users/yudong/Desktop/SeSMap/SeSMap-backend
+cd "$(dirname "$0")"
 export SESMAP_STAGES_DIR=data/bio_eval/stages
 S=$SESMAP_STAGES_DIR
 mkdir -p $S/04_embeddings $S/05_model $S/06_hex $S/07_summaries
