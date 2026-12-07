@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import APIConnectionError, APIStatusError, OpenAI
 
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -24,6 +24,7 @@ class LLMConfig:
     rag_model: str
     summary_model: str
     condense_model: str
+    fallback_model: str
     embedding_model: str
 
 
@@ -32,7 +33,7 @@ def _env(name: str, default: str = "") -> str:
 
 
 def load_llm_config() -> LLMConfig:
-    default_model = _env("LLM_DEFAULT_MODEL") or _env("OPENAI_DEFAULT_MODEL", "gpt-4o")
+    default_model = _env("LLM_DEFAULT_MODEL") or _env("OPENAI_DEFAULT_MODEL", "gpt-6-luna")
     chat_model = _env("LLM_CHAT_MODEL") or _env("OPENAI_MODEL") or default_model
     return LLMConfig(
         api_key=_env("LLM_API_KEY") or _env("OPENAI_API_KEY"),
@@ -43,6 +44,7 @@ def load_llm_config() -> LLMConfig:
         rag_model=_env("LLM_RAG_MODEL") or _env("RAG_MODEL") or chat_model,
         summary_model=_env("LLM_SUMMARY_MODEL") or chat_model,
         condense_model=_env("LLM_CONDENSE_MODEL") or _env("CONDENSE_MODEL") or chat_model,
+        fallback_model=_env("LLM_FALLBACK_MODEL", "gpt-4o"),
         embedding_model=_env("LLM_EMBEDDING_MODEL") or _env("EMBEDDING_MODEL", "text-embedding-3-small"),
     )
 
@@ -58,12 +60,34 @@ def model_for(role: str) -> str:
         "rag": LLM_CONFIG.rag_model,
         "summary": LLM_CONFIG.summary_model,
         "condense": LLM_CONFIG.condense_model,
+        "fallback": LLM_CONFIG.fallback_model,
         "embedding": LLM_CONFIG.embedding_model,
     }
     return role_map.get(role, LLM_CONFIG.default_model)
 
 
+def reasoning_kwargs(model: str) -> dict:
+    # GPT-5 and later reason before answering by default, which can use up a
+    # small max_tokens (titles, intent JSON) and leave the reply empty.
+    return {"reasoning_effort": "none"} if model.startswith(("gpt-5", "gpt-6")) else {}
+
+
 def get_openai_client() -> OpenAI:
     if not LLM_CONFIG.api_key:
         raise RuntimeError("Missing LLM_API_KEY or OPENAI_API_KEY in SeSMap-backend/.env")
-    return OpenAI(api_key=LLM_CONFIG.api_key, base_url=LLM_CONFIG.base_url)
+    client = OpenAI(api_key=LLM_CONFIG.api_key, base_url=LLM_CONFIG.base_url)
+    create = client.chat.completions.create
+    fallback = LLM_CONFIG.fallback_model
+
+    def create_with_fallback(**kwargs):
+        model = kwargs["model"]
+        try:
+            return create(**{**reasoning_kwargs(model), **kwargs})
+        except (APIConnectionError, APIStatusError) as e:
+            if not fallback or model == fallback:
+                raise
+            print(f"[LLM] {model} failed ({type(e).__name__}); retrying with {fallback}", flush=True)
+            return create(**{**kwargs, "model": fallback})
+
+    client.chat.completions.create = create_with_fallback
+    return client

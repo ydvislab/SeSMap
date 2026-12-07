@@ -5,7 +5,7 @@ import re
 from flask import Flask, jsonify, request, abort, make_response, send_from_directory, url_for
 from flask_cors import CORS
 from dotenv import load_dotenv
-from services.llm_config import LLM_CONFIG, get_openai_client, model_for
+from services.llm_config import LLM_CONFIG, get_openai_client, model_for, reasoning_kwargs
 
 # Optional gzip
 try:
@@ -480,6 +480,7 @@ def get_llm_config():
             "rag": model_for("rag"),
             "summary": model_for("summary"),
             "condense": model_for("condense"),
+            "fallback": model_for("fallback"),
             "embedding": model_for("embedding"),
         }
     })
@@ -673,12 +674,19 @@ class RAGService:
 
     # ---- generation ----
     def _make_llm(self):
-        return ChatOpenAI(
-            api_key=self.openai_api_key,
-            base_url=self.openai_base_url,
-            model=self.model_name,
-            temperature=self.temperature,
-        )
+        def make(model):
+            return ChatOpenAI(
+                api_key=self.openai_api_key,
+                base_url=self.openai_base_url,
+                model=model,
+                temperature=self.temperature,
+                model_kwargs=reasoning_kwargs(model),
+            )
+        llm = make(self.model_name)
+        fallback = model_for("fallback")
+        if fallback and fallback != self.model_name:
+            llm = llm.with_fallbacks([make(fallback)])
+        return llm
 
 
     def query_structured(self, project_id: str, question: str, k: int = 5, mmr: bool = False) -> str:
