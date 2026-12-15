@@ -2179,7 +2179,34 @@ function renderBucketTooltipHTML(bucket) {
     App.selectedRouteIds?.clear?.();
   }
 
-  function fitPanelAxialTransform(space, msuIndex) {
+  // Hex size of the base grid (aggregation range 32). It must equal HEX_SIZE in
+  // SeSMap-backend/code_for_data (generate_hex.py, ingest_paper.py, reproject_case_map.py).
+  const BASE_HEX_SIZE = 0.15;
+
+  // Fractional axial coordinates of a 2D point, as pixel_to_axial in generate_hex.py.
+  function _pixelToAxialFrac(x, y, size) {
+    return [(Math.sqrt(3) / 3 * x - y / 3) / size, (2 / 3 * y) / size];
+  }
+
+  // Rounds fractional axial coordinates to the hexagon that contains the point.
+  // Same cube rounding and tie order as cube_round in generate_hex.py.
+  function _cubeRoundAxial(qf, rf) {
+    const sf = -qf - rf;
+    let q = Math.round(qf);
+    let r = Math.round(rf);
+    const s = Math.round(sf);
+    const dq = Math.abs(q - qf);
+    const dr = Math.abs(r - rf);
+    const ds = Math.abs(s - sf);
+    if (dq > ds && dq > dr) q = -s - r;
+    else if (ds <= dr) r = -q - s;
+    return [q, r];
+  }
+
+  // Maps an MSU's 2d_coord to fractional axial coordinates of the base grid.
+  // Uses the backend formula when it reproduces the stored grid exactly;
+  // otherwise falls back to a least-squares affine fit to the stored grid.
+  function panelAxialMapper(space, msuIndex) {
     const pairs = [];
     (space?.hexList || []).forEach(h => {
       const ids = Array.isArray(h.msu_ids) ? h.msu_ids : [];
@@ -2191,7 +2218,18 @@ function renderBucketTooltipHTML(bucket) {
         pairs.push([xy[0], xy[1], Number(h.q), Number(h.r)]);
       });
     });
-    return pairs.length >= 3 ? _fitAffine2D(pairs) : null;
+    if (!pairs.length) return null;
+
+    const exact = (x, y) => _pixelToAxialFrac(x, y, BASE_HEX_SIZE);
+    const matchesBase = pairs.every(([x, y, q, r]) => {
+      const [qf, rf] = exact(x, y);
+      const [cq, cr] = _cubeRoundAxial(qf, rf);
+      return cq === q && cr === r;
+    });
+    if (matchesBase) return exact;
+
+    const t = pairs.length >= 3 ? _fitAffine2D(pairs) : null;
+    return t ? (x, y) => _applyAffine(t, x, y) : null;
   }
 
   function summarizeCluster(msuIds, msuIndex) {
@@ -2239,7 +2277,7 @@ function renderBucketTooltipHTML(bucket) {
     data.links = [];
 
     data.subspaces = (data.subspaces || []).map((space) => {
-      const transform = fitPanelAxialTransform(space, msuIndex);
+      const toAxial = panelAxialMapper(space, msuIndex);
       const groups = new Map();
 
       (space.hexList || []).forEach(h => {
@@ -2249,15 +2287,16 @@ function renderBucketTooltipHTML(bucket) {
           const xy = _parseXY(m?.['2d_coord'] || m?.['2dCoord']);
           let qBase = Number(h.q);
           let rBase = Number(h.r);
-          if (transform && xy) {
-            const p = _applyAffine(transform, xy[0], xy[1]);
+          if (toAxial && xy) {
+            const p = toAxial(xy[0], xy[1]);
             qBase = p[0];
             rBase = p[1];
           }
           if (!Number.isFinite(qBase) || !Number.isFinite(rBase)) return;
 
-          const q = Math.round(qBase * scale);
-          const r = Math.round(rBase * scale);
+          // Cube rounding keeps each MSU in the hexagon it falls in; rounding q and r
+          // separately would bin by parallelograms.
+          const [q, r] = _cubeRoundAxial(qBase * scale, rBase * scale);
           const country = h.country_id || m?.country_id || '';
           const modality = h.modality || m?.modality || 'text';
           const key = `${q},${r}|${country}|${modality}`;
