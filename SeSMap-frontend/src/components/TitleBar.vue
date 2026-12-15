@@ -3,10 +3,40 @@
     <div class="title-brand">
       <span class="title-text">Semantic Subspace Map Visual Analytics System (SeSMapVA)</span>
     </div>
+    <div v-if="sessionId" class="session-log">
+      <span>{{ sessionId }} · {{ PHASES[sessionPhase].label }}</span>
+      <span v-if="sessionUnsent > UNSENT_WARNING" class="session-log__warning">{{ sessionUnsent }} events not saved yet</span>
+      <button v-if="PHASES[sessionPhase].next" type="button" @click="advance">
+        {{ confirming ? 'Click again to confirm' : PHASES[sessionPhase].action }}
+      </button>
+    </div>
   </header>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { sessionId, sessionPhase, sessionUnsent, setSessionPhase } from '../lib/sessionLog'
+
+const PHASES = {
+  practice: { label: 'Practice', action: 'Start T1', next: 'T1' },
+  T1: { label: 'Recording T1', action: 'Start T2', next: 'T2' },
+  T2: { label: 'Recording T2', action: 'Finish', next: 'done' },
+  done: { label: 'Finished' }
+}
+const UNSENT_WARNING = 200
+const CONFIRM_MS = 4000
+
+// The phase cannot go back, so a single accidental click must not change it.
+const confirming = ref(false)
+function advance() {
+  if (!confirming.value) {
+    confirming.value = true
+    setTimeout(() => { confirming.value = false }, CONFIRM_MS)
+    return
+  }
+  confirming.value = false
+  setSessionPhase(PHASES[sessionPhase.value].next)
+}
 </script>
 
 <style>
@@ -51,6 +81,24 @@
   align-items:center;
   gap:12px;
   white-space:nowrap;
+}
+.session-log{
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-size: 13px;
+}
+.session-log__warning{ color:#ffe08a; }
+.session-log button{
+  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 6px;
+  background: rgba(255,255,255,.16);
+  color: #fff;
+  padding: 3px 10px;
+  cursor: pointer;
 }
 .title-text{
   font-family: "Trebuchet MS", "Avenir Next", var(--app-font);

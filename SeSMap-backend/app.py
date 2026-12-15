@@ -6,6 +6,7 @@ from flask import Flask, jsonify, request, abort, make_response, send_from_direc
 from flask_cors import CORS
 from dotenv import load_dotenv
 from services.llm_config import LLM_CONFIG, get_openai_client, model_for
+from services.session_log import session_log
 
 # Optional gzip
 try:
@@ -133,6 +134,7 @@ app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": ["http://localhost:5173", "http://127.0.0.1:5173"]}})
 if HAS_COMPRESS:
     Compress(app)
+app.register_blueprint(session_log)
 
 # ================= Paths =================
 ROOT_DIR = pathlib.Path(__file__).parent.resolve()

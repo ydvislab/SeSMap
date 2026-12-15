@@ -84,6 +84,7 @@ try { if (typeof App !== 'undefined' && App) { App.pickRandomColor = pickRandomC
 import * as d3 from 'd3';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { logEvent } from './sessionLog';
 
 /* =========================
  * 样式与常量（集中）
@@ -1381,9 +1382,70 @@ function isCandidateSelection() {
   return !!(a && a.size && b && a.size === b.size && [...a].every(k => b.has(k)));
 }
 
-function markSelectionViewed() {
+// “看过”要求内容真的显示出来并停留：HSU 的综合文字就绪后，光标再停满 VIEW_DWELL_MS。
+// 光标一晃而过、综合还没返回就移开、或只是点选，都不算。移进提示框继续读算同一次停留。
+const VIEW_DWELL_MS = 3000;
+const VISIT_TICK_MS = 200;
+const VISIT_LOG_MIN_MS = 500;
+
+function markMsusViewed(ids) {
   if (!App.viewedMsuIds) App.viewedMsuIds = new Set();
-  collectMsuIdsFromKeys(App.persistentHexKeys).forEach(id => App.viewedMsuIds.add(id));
+  const before = App.viewedMsuIds.size;
+  (ids || []).forEach(id => App.viewedMsuIds.add(String(id)));
+  if (App.viewedMsuIds.size !== before) refreshViewedStats();
+}
+
+function isBucketContentReady(bucket) {
+  const items = getVisibleBucketSummaryItems(bucket);
+  if (!items.length) return false;
+  return items.every(item => isDynamicAggregationActive()
+    ? ['ready', 'error'].includes(App.hsuSummaryCache?.get?.(getHsuSummaryKey(bucket.panelIdx, item))?.status)
+    : !!getDisplaySummaryForHsuItem(bucket.panelIdx, item));
+}
+
+function startVisit(visit) {
+  endVisit();
+  let last = performance.now();
+  App.visit = { hoverMs: 0, readyMs: 0, ...visit };
+  App.visit.timer = setInterval(() => {
+    const now = performance.now();
+    const elapsed = now - last;
+    last = now;
+    const v = App.visit;
+    if (!v || document.visibilityState !== 'visible') return;
+    v.hoverMs += elapsed;
+    if (!v.isReady()) return;
+    v.readyMs += elapsed;
+    if (!v.viewed && v.readyMs >= VIEW_DWELL_MS) {
+      v.viewed = true;
+      markMsusViewed(v.msuIds);
+    }
+  }, VISIT_TICK_MS);
+}
+
+function endVisit() {
+  const v = App.visit;
+  if (!v) return;
+  clearInterval(v.timer);
+  App.visit = null;
+  if (v.hoverMs < VISIT_LOG_MIN_MS) return;
+  logEvent(v.type, { ...v.data, msu_ids: v.msuIds, hover_ms: Math.round(v.hoverMs), ready_ms: Math.round(v.readyMs) });
+}
+
+function startHsuVisit(panelIdx, q, r, bucket) {
+  const record = buildHsuDisplayRecord(bucket);
+  const stat = controller?.getNeighborhoodSize?.(panelIdx);
+  startVisit({
+    type: 'hsu_hover',
+    msuIds: record.msu_ids.map(String),
+    isReady: () => isBucketContentReady(bucket),
+    data: {
+      subspace: getSubspaceNameMap()[panelIdx], q, r, scale: App.aggregationRange,
+      papers: record._hsuCountryIds.length,
+      // 同一子空间、同一尺度下多论文 HSU 的占比，作为“随便看”时的对照
+      map_hsus: stat?.hsuCount ?? 0, map_multi_paper_hsus: stat?.multiSource ?? 0
+    }
+  });
 }
 
 function refreshViewedStats() {
@@ -1424,7 +1486,6 @@ function refreshViewedStats() {
 
 function publishToStepAnalysis() {
   try {
-    if (!isCandidateSelection()) markSelectionViewed();
     refreshViewedStats();
     App.refreshPanelStats?.();
     const nodesAll = buildSplitNodes();
@@ -2424,10 +2485,12 @@ function renderBucketTooltipHTML(bucket) {
     if (!App.baseSemanticData) App.baseSemanticData = cloneSemanticData(App.currentData);
     if (Math.abs((App.aggregationRange || DEFAULT_AGGREGATION_RANGE) - nextRange) < 0.001) return;
 
+    endVisit();
     const carriedMsuIds = collectMsuIdsFromKeys(App.persistentHexKeys);
     const carriedFlights = collectFlightStops();
     const carriedCandidates = isCandidateSelection();
     const { data, changed } = reaggregateSemanticData(nextRange);
+    logEvent('scale', { from: App.aggregationRange || DEFAULT_AGGREGATION_RANGE, to: nextRange });
     App.aggregationRange = nextRange;
     App.currentData = data;
     App._lastLinks = changed ? [] : (data.links || []).filter(link => link?.type !== 'flight');
@@ -3731,6 +3794,7 @@ function ensureHexTooltip() {
     consumeHexTooltipWheel(event);
   }, { passive: false });
   tip.addEventListener('mouseleave', () => {
+    endVisit();
     hideHexTooltip();
     clearHexTooltipState();
     App.hoveredHex = null;
@@ -4159,6 +4223,7 @@ function deleteFlightTarget(routeId, linkRef = null, signature = null) {
   });
   if (!removed) return false;
   const removedId = linkKey(removed) || routeId || '';
+  logEvent('flight_deleted', { id: `flight:${removedId}` });
   const removedKeys = new Set();
   (Array.isArray(removed.path) ? removed.path : []).forEach((point, i) => {
     const panelIdx = resolvePanelIdxForPathPoint(point, removed, i);
@@ -5568,6 +5633,7 @@ const mode = getPanelLayoutMode(panelIdx);
             scheduleBucketDynamicSummaries(_bucket);
             const _html = renderBucketTooltipHTML(_bucket);
             showHexTooltip(event.clientX, event.clientY, { _rawHTML: true, html: _html });
+            startHsuVisit(panelIdx, d.q, d.r, _bucket);
 
           })
 
@@ -5578,6 +5644,7 @@ const mode = getPanelLayoutMode(panelIdx);
 
           .on('mouseout', (event, d) => {
             if (isHexTooltipNode(event.relatedTarget)) return;
+            endVisit();
             if (App.hoveredHex?.panelIdx === panelIdx && App.hoveredHex.q === d.q && App.hoveredHex.r === d.r) {
               App.hoveredHex = null;
             }
@@ -5719,12 +5786,14 @@ const mode = getPanelLayoutMode(panelIdx);
           .on('mouseover', (event, d) => {
             const html = renderMSUTooltipHTML(d);
             showHexTooltip(event.clientX, event.clientY, { _rawHTML: true, html });
+            startVisit({ type: 'msu_hover', msuIds: [String(d.msu_id)], isReady: () => true });
           })
           .on('mousemove', (event) => {
             moveHexTooltip(event.clientX, event.clientY);
           })
           .on('mouseout', (event) => {
             if (isHexTooltipNode(event.relatedTarget)) return;
+            endVisit();
             hideHexTooltip();
           }),
         update => update
@@ -7183,6 +7252,7 @@ function updateHexStyles() {
     updateHexStyles();
     refreshLinkNamesFromDOM();
     publishToStepAnalysis?.();
+    logEvent('select', { kind: App.lastSelectionKind, hsus: App.persistentHexKeys.size, msu_ids: [...collectMsuIdsFromKeys(App.persistentHexKeys)] });
   }
    function commitRouteDraft() {
     const draft = App.routeDraft;
@@ -7344,6 +7414,8 @@ function updateHexStyles() {
         d.to = { q, r, panelIdx };
       }
     }
+
+    logEvent('flight', { id: `flight:${App.flightDraft._uid}`, hsus: App.flightDraft.path.length, subspaces: new Set(App.flightDraft.path.map(p => p.panelIdx)).size });
 
     // ④ 更新“当前端点”为 here，用于下一段预览（拖尾从最新端点出发）
     App.flightStart = here;
@@ -8207,6 +8279,7 @@ function _deleteSubspaceByIndex(idx) {
    * ========================= */
   controller = {
     cleanup() {
+      endVisit();
       cleanupFns.forEach(fn => fn && fn());
       const colorMenu = document.getElementById('alt-color-menu');
       if (colorMenu?.dataset?.semanticMapOwner === App.instanceId) {
@@ -8515,13 +8588,12 @@ function _deleteSubspaceByIndex(idx) {
         updateHexStyles();
         refreshLinkNamesFromDOM();
         publishToStepAnalysis?.();
+        logEvent('candidates', { hsus: visible.length, msu_ids: [...collectMsuIdsFromKeys(visible)] });
         return visible.length;
       },
 
-      markSelectionViewed() {
-        markSelectionViewed();
-        refreshViewedStats();
-        updateHexStyles();
+      markMsusViewed(ids) {
+        markMsusViewed(ids);
       },
 
       setViewedFocus(mode) {

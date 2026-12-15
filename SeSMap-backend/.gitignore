@@ -27,6 +27,9 @@ data/outputs/*_loss.png
 pollution_result/
 model_train/
 
+# Opt-in session logs (participant data)
+session_logs/
+
 # Local ML caches / indexes that are reproducible or too large for GitHub
 data/indexes/
 

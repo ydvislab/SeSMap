@@ -40,6 +40,7 @@
             >
               <LinkCard
                 :link="lk"
+                :step-id="step.id"
                 :nodes="step.nodes || []"
                 :panel-names-by-index="step.panelNamesByIndex || step.meta?.panelNamesByIndex || {}"
                 :start-count-map="step.startCountMap"
@@ -68,6 +69,7 @@ import { onSelectionSaved, emitSummarizeSelected } from '../lib/selectionBus'
 import LinkCard from './LinkCard.vue'
 import { buildStartCountMap } from '@/lib/useLinkCard'
 import { canonicalPaperLabel } from '@/lib/paperIdentity'
+import { logEvent } from '@/lib/sessionLog'
 
 const steps = ref([])
 const stackRef = ref(null)
@@ -154,6 +156,11 @@ onMounted(() => {
       meta: payload.meta || {}
     }
     steps.value.push(step)
+    logEvent('step_saved', {
+      step: id,
+      links: links.map(link => ({ id: link.id, type: link.type })),
+      msu_ids: [...new Set(nodes.flatMap(node => node.msu_ids || []).map(String))]
+    })
     generateStepTitle(step, steps.value.length - 1)
   })
 })
@@ -399,6 +406,7 @@ function closeLinkCard(stepIdx, linkIdx) {
   const nodes = nodesForLink(link, step.nodes || [])
   window.SemanticMapCtrl?.releaseSelectionSnapshot?.({ nodes, links: [link] })
 
+  logEvent('card_closed', { step: step.id, link: link.id, last: step.links.length === 1 })
   step.links.splice(linkIdx, 1)
   step.startCountMap = buildStartCountMap(step.links)
   if (!step.links.length) {
@@ -495,6 +503,7 @@ function finishEditTitle(i, evt) {
   if (!el) { editingIdx.value = -1; return }
   const txt = (el.textContent || '').trim()
   steps.value[i].title = txt || ''
+  logEvent('step_title', { step: steps.value[i].id, title: txt })
   steps.value[i].titleTouched = true
   editingIdx.value = -1
 }

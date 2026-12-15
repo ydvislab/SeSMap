@@ -10,6 +10,7 @@ import {
   getActiveProjectId      // 从 api.js 引入当前激活的 case
 } from '../lib/api'
 import { emitSelectionSaved } from '../lib/selectionBus'
+import { logEvent } from '../lib/sessionLog'
 
 const props = defineProps({
   aggregationRange: { type: Number, default: 32 }
@@ -82,6 +83,7 @@ async function bootstrapSemanticMap(projectId) {
 
   ready.value = true
   selectionHasContent.value = false
+  logEvent('map_load', { project: pid })
   controller?.setAggregationRange?.(props.aggregationRange)
   controller?.setViewedFocus?.(viewedFocus.value)
 }
@@ -147,6 +149,7 @@ function onViewedChange(e) {
 const viewedFocus = ref(null)
 function toggleViewedFocus(mode) {
   viewedFocus.value = viewedFocus.value === mode ? null : mode
+  logEvent('viewed_filter', { mode: viewedFocus.value })
   controller?.setViewedFocus?.(viewedFocus.value)
 }
 onMounted(() => window.addEventListener('semantic-map-viewed', onViewedChange))
@@ -184,7 +187,6 @@ function onSave() {
   console.log('links:', snap.links)
   console.groupEnd()
 
-  controller.markSelectionViewed?.()
   emitSelectionSaved({
     ...snap,
     title: titleText,

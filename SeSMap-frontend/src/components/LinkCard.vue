@@ -51,11 +51,13 @@
       :class="{ 'is-sized': sourceHeight != null, 'is-collapsed': isSectionCollapsed('source') }"
       ref="sourceRef"
       :style="sourcePanelStyle"
+      @mouseenter="startReading"
+      @mouseleave="stopReading"
     >
        <div v-if="displayMsuSentences.length > 0" class="msu-sentences">
          <!-- 点击 HSU 后只显示该 HSU 的 MSU；聚合后默认折叠过长的证据列表 -->
          <div v-for="group in visibleMsuGroups" :key="group.key" class="msu-paragraph-group">
-          <div v-for="(msu, index) in group.msus" :key="msu.uid" class="msu-sentence">
+          <div v-for="(msu, index) in group.msus" :key="msu.uid" class="msu-sentence" :data-msu-id="msu.id">
           <!-- 点击这一行（勾选框/Details 按钮除外）折叠或展开该 MSU 的正文 -->
           <div class="msu-meta" @click="toggleMsuCollapse(msu.uid)">
             <label class="msu-checkwrap" @click.stop>
@@ -169,9 +171,11 @@ import { mountMiniLink } from '@/lib/useLinkCard'
 import { summarizeMsuSentences } from '@/lib/api'
 import { onStepwiseMsuCandidates, onApplyStepwiseMsuFilter } from '@/lib/selectionBus'
 import { canonicalPaperLabel } from '@/lib/paperIdentity'
+import { logEvent } from '@/lib/sessionLog'
 
 const props = defineProps({
   link:  { type: Object, required: true },
+  stepId: { type: String, default: '' },
   nodes: { type: Array,  default: () => [] },
   panelNamesByIndex: { type: Object, default: () => ({}) },
   startCountMap: { type: Object, default: () => new Map() },
@@ -497,6 +501,66 @@ const toggleOriginal = (uid) => {
   if (next.has(uid)) next.delete(uid)
   else next.add(uid)
   detailMsus.value = next
+  const group = msuParagraphGroups.value.find(item => item.key === uid)
+  logCard(next.has(uid) ? 'source_open' : 'source_close', {
+    msu_ids: (group?.msus || []).map(msu => String(msu.id)),
+    has_text: !!group?.paragraph
+  })
+}
+
+const logCard = (type, data = {}) => logEvent(type, { step: props.stepId, link: props.link?.id, ...data })
+
+// —— 读语句的时间 ——
+// 光标在语句区内时，屏幕上露出大半的语句平分这段时间；一条累计满 READ_MS 算看过。
+const READ_MS = 3000
+const READ_TICK_MS = 500
+const readMsById = new Map()
+let readTimer = null
+let readBout = new Map()
+
+function visibleMsuIds() {
+  const box = sourceRef.value?.getBoundingClientRect()
+  if (!box) return []
+  const top = Math.max(box.top, 0)
+  const bottom = Math.min(box.bottom, window.innerHeight)
+  return Array.from(sourceRef.value.querySelectorAll('.msu-sentence[data-msu-id]'))
+    .filter(el => {
+      if (isMsuCollapsedElement(el)) return false
+      const rect = el.getBoundingClientRect()
+      const shown = Math.min(rect.bottom, bottom) - Math.max(rect.top, top)
+      return rect.height > 0 && shown / rect.height >= 0.6
+    })
+    .map(el => el.dataset.msuId)
+}
+
+const isMsuCollapsedElement = el => !el.querySelector('.msu-text')
+
+function startReading() {
+  stopReading()
+  let last = performance.now()
+  readTimer = setInterval(() => {
+    const now = performance.now()
+    const elapsed = now - last
+    last = now
+    if (document.visibilityState !== 'visible') return
+    const ids = visibleMsuIds()
+    const share = elapsed / (ids.length || 1)
+    ids.forEach(id => {
+      readBout.set(id, (readBout.get(id) || 0) + share)
+      const before = readMsById.get(id) || 0
+      readMsById.set(id, before + share)
+      if (before < READ_MS && before + share >= READ_MS) window.SemanticMapCtrl?.markMsusViewed?.([id])
+    })
+  }, READ_TICK_MS)
+}
+
+function stopReading() {
+  clearInterval(readTimer)
+  readTimer = null
+  if (readBout.size) {
+    logCard('msu_read', { ms: Object.fromEntries([...readBout].map(([id, ms]) => [id, Math.round(ms)])) })
+  }
+  readBout = new Map()
 }
 
 // 折叠状态：同样按 uid 记录，折叠后只保留标题行
@@ -517,6 +581,9 @@ const toggleMsu = (uid) => {
   if (set.has(uid)) set.delete(uid)
   else set.add(uid)
   selectedMsus.value = set
+  const id = uid.slice(uid.lastIndexOf('#') + 1)
+  logCard('msu_check', { msu_ids: [id], on: set.has(uid), by: 'expert' })
+  if (set.has(uid)) window.SemanticMapCtrl?.markMsusViewed?.([id])
 }
 
 // —— 原文/上下文提取（兼容字段演进）——
@@ -784,6 +851,7 @@ const summarizeSelected = async () => {
       typeof answer === 'string' ? answer :
       answer?.text ?? answer?.summary ?? answer?.payload?.text ?? answer?.payload?.summary ??
       JSON.stringify(answer);
+    logCard('synthesis', { msu_ids: [...new Set(hops.flatMap(hop => hop.evidence.map(item => String(item.msuId))))] });
   } catch (err) {
     console.error(err);
     // Preserve the server/provider message.  A generic message made a failed
@@ -886,7 +954,11 @@ function applySemanticMsuFilter(payload = {}) {
     }
   })
 
-  if (newlyChecked > 0) selectedMsus.value = next
+  if (newlyChecked > 0) {
+    const added = [...next].filter(uid => !selectedMsus.value.has(uid))
+    selectedMsus.value = next
+    logCard('msu_check', { msu_ids: added.map(uid => uid.slice(uid.lastIndexOf('#') + 1)), on: true, by: 'chat' })
+  }
   return { matched, newlyChecked, alreadyChecked }
 }
 
@@ -973,6 +1045,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  stopReading()
   stopSectionResize()
   offStepwiseMsuCandidates?.()
   offApplyStepwiseMsuFilter?.()

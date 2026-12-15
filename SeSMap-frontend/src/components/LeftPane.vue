@@ -7,6 +7,7 @@ import MarkdownView from './MarkdownView.vue'
 import { sendQueryToLLM, interpretLLMResponse, getActiveProjectId } from '../lib/api'
 import { collectStepwiseMsuCandidates, emitApplyStepwiseMsuFilter } from '../lib/selectionBus'
 import { canonicalPaperLabel } from '../lib/paperIdentity'
+import { logEvent } from '../lib/sessionLog'
 
 // ====== Emits ==========================================================
 const emit = defineEmits(['updateHexRadius','updateSystemPrompt','uploadPdfs','updateMarkdownModel'])
@@ -1203,6 +1204,13 @@ async function runHsuCandidateSelection(msg) {
 
 // ====== 发送消息：本地解析优先（命中 -> 更新 Semantic Source  Gallery），否则后端 ======
 async function handleSend(msg) {
+  const started = performance.now()
+  const outcome = await runChatRequest(msg)
+  logEvent('chat', { text: msg, outcome, ms: Math.round(performance.now() - started) })
+}
+
+// Returns what the request did: 'display' | 'filter_msus' | 'find_hsus' | 'answer' | 'error'.
+async function runChatRequest(msg) {
   messages.value.push({ role: 'user', type:'text', text: msg })
 
   // A0) 只拦截一个窄命令：clear/hide all subspaces，避免误清 Gallery。
@@ -1223,38 +1231,39 @@ async function handleSend(msg) {
     } catch (e) {
       console.warn('[LeftPane] UI route error:', e)
       messages.value.push({ role:'assistant', type:'error', text:`Subspace command failed: ${e.message || e}` })
+      return 'error'
     }
-    return
+    return 'display'
   }
 
   // A) 清空命令（恢复原先 gallery 清理逻辑；上面的 clear subspace 已提前处理）
   if (isClearCommand(msg)) {
     onClearPaper()
     messages.value.push({ role:'assistant', type:'markdown', text:'Cleared Semantic Source Gallery.' })
-    return
+    return 'display'
   }
 
   // B0) Stepwise MSU 语义筛选：LLM 解析意图并自动勾选右侧相关 MSU
   if (isMsuSemanticFilterCommand(msg)) {
     await runMsuSemanticFilter(msg)
-    return
+    return 'filter_msus'
   }
 
   // B1) 候选 HSU：LLM 解析主题并审核候选，结果写入地图选集供用户继续探索
   if (isHsuCandidateCommand(msg)) {
     await runHsuCandidateSelection(msg)
-    return
+    return 'find_hsus'
   }
 
   // B) Gallery 命令（必须带有 'gallery' / 'Semantic Source gallery' / '图集' / 'collect' 等关键词）
    if (isGalleryCommand(msg) || isAutoGalleryTopic(msg)) {
      const folder = resolveFolderFromText(msg)
-     if (folder) { await showFolder(folder); return }
+     if (folder) { await showFolder(folder); return 'display' }
      messages.value.push({
        role:'assistant', type:'error',
        text:'No matching gallery folder. Try: “gallery air” or “Scramjet Combustion”.'
      })
-     return
+     return 'error'
    }
  
   // D) 走后端 LLM
@@ -1267,6 +1276,7 @@ async function handleSend(msg) {
     })
     if (typeof res === 'string') {
       messages.value.push({ role: 'assistant', type:'markdown', text: res })
+      return 'answer'
     } else {
       const view = interpretLLMResponse(res)
       if (view.type === 'rag-projects') {
@@ -1279,13 +1289,16 @@ async function handleSend(msg) {
         messages.value.push({ role:'assistant', type:'markdown', text: view.text || 'Done.' })
       } else if (view.type === 'error') {
         messages.value.push({ role:'assistant', type:'error', text: view.text || 'Unknown error' })
+        return 'error'
       } else {
         messages.value.push({ role:'assistant', type:'markdown', text: 'Done.' })
         console.log('RAW JSON:', res)
       }
+      return res?.mode === 'subspace/control' ? 'display' : 'answer'
     }
   } catch (err) {
     messages.value.push({ role: 'assistant', type:'error', text: `调用失败：${err.message}` })
+    return 'error'
   }
 }
 </script>

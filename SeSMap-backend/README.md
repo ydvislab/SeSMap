@@ -108,3 +108,26 @@ python3 scripts/audit_source_mappings.py case2  # one case
 
 The command fails on missing gallery items, duplicate country mappings, orphan
 MSU references, or any cross-paper HSU.
+
+## Session logs (opt-in)
+
+Open the front end with `?study=<id>` (for example `http://localhost:5173/?study=E1`) to record a session. Without this parameter nothing is recorded. The title bar then shows **Start T1**, **Start T2**, and **Finish**; each needs a second click to confirm.
+
+Events are appended to `session_logs/<id>.jsonl` (ignored by Git). They include the text typed into Chat, so tell participants before recording. If the backend is unreachable, events wait in the browser and are sent when it returns.
+
+```bash
+python scripts/summarize_session_logs.py --out summary.csv
+```
+
+The log stores durations, and the script applies the rules:
+
+| Measure | What counts |
+| --- | --- |
+| HSU inspected | Its summary has loaded, and the pointer then stays for 3 seconds. Reading inside the tooltip counts; passing over, leaving before the summary returns, or only clicking does not. |
+| MSU read | 3 seconds in a Stepwise card with the pointer on the list. Statements on screen together share the time. Checking a statement also counts. |
+| Source opened | The source paragraph stays open for 3 seconds. |
+| Scale change | The new scale is kept for 3 seconds and then used. Values passed while dragging, or slid back at once, do not count. |
+| Flight | Finished, and not deleted before it was saved. |
+| Saved step | Saving the same selection again counts once. A step closed without being used does not count. |
+
+Use `--dwell 2` or `--dwell 5` to check how the results depend on the 3 seconds. The viewed count above the map follows the same rules for HSUs and MSUs.
